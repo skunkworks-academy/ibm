@@ -1,8 +1,11 @@
 """Public practice tools shared between the overview and applicable lessons."""
 
 from html import escape
+from .aws import CLOUD_REFS
 
 REFERENCES = {
+    **CLOUD_REFS,
+    "placement": ("IBM Redbooks, chapter 3, virtual and physical deployment examples (PDF)", "https://www.redbooks.ibm.com/redbooks/pdfs/sg248554.pdf#page=32"),
     "domains": ("IBM Redbooks · Storage domains", "https://www.redbooks.ibm.com/redbooks/pdfs/sg248554.pdf#page=33"),
     "views": ("Cohesity · Views and file access", "https://developers.cohesity.com/v1-cluster-7.3/reference/updateview"),
     "ec": ("IBM · Erasure coding mathematics", "https://www.ibm.com/docs/en/storage-ceph/8.1.0?topic=components-erasure-coding"),
@@ -112,7 +115,39 @@ SUPPORT = """
 </div>
 """
 
+SIZING = """
+<form id="disk-plan" class="practice" autocomplete="off">
+  <div class="tool-fields">
+    <label>Data space (x)<input id="disk-x" type="number" class="sk-input" min="0.001" max="1000000" step="0.001" required value="8"></label>
+    <label>Data unit<select class="sk-input" id="disk-x-unit"><option>TiB</option><option>GiB</option></select></label>
+    <label>Metadata space (y)<input id="disk-y" type="number" class="sk-input" min="0.001" max="1000000" step="0.001" required value="512"></label>
+    <label>Metadata unit<select class="sk-input" id="disk-y-unit"><option>GiB</option><option>TiB</option></select></label>
+  </div>
+  <div class="presets"><span>Try a layout</span>
+    <button type="button" data-disks="8,512">At the limit</button>
+    <button type="button" data-disks="12,512">Add data</button>
+    <button type="button" data-disks="12,1024">Add metadata</button>
+  </div>
+  <div id="disk-metrics">
+    <dl class="metrics">
+      <div><dt>Data ÷ metadata</dt><dd id="disk-ratio"></dd></div>
+      <div><dt>Metadata needed, rounded up</dt><dd id="disk-min"></dd></div>
+      <div><dt>Maximum data at 16:1</dt><dd id="disk-max"></dd></div>
+      <div><dt>Extra metadata, whole GiB</dt><dd id="disk-gap"></dd></div>
+    </dl>
+    <p id="disk-work"></p>
+  </div>
+  <p id="disk-result" role="status" class="verdict"></p>
+</form>
+<details><summary>Check the calculation and its limits</summary>
+<p>Add the data disks on one node to obtain x. Separately add that node’s metadata disks to obtain y. Exclude the boot disk, cache and external object storage. Use the same units for both totals. One TiB equals 1,024 GiB.</p>
+<p>For positive capacities, x ÷ y ≤ 16 means y ≥ x ÷ 16. With 8 TiB of data and 512 GiB of metadata, 8,192 ÷ 512 = 16. Increasing data to 12 TiB gives 24. The new minimum is 768 GiB, a shortfall of 256 GiB.</p>
+<p>Check every node separately. A cluster average can conceal an undersized node. This is a planning exercise based on a VMware Virtual Edition example. Verify the supported disk counts, sizes and provisioning mode for your exact release. Do not size the AWS S3 data tier with this formula.</p>
+<p>Ratio reference — Cohesity, <cite>Resilient and Scalable File Service on VMware vSAN with Cohesity</cite>, table 9. For release-specific limits, open the Virtual Edition setup guide in IBM’s featured documents. Access may require an IBM ID.</p></details>
+"""
+
 TOOLS = {
+    "sizing": ("Data and metadata sizing", "Check one virtual node against the preferred ratio x/y ≤ 16. Start with 8 TiB of data and 512 GiB of metadata. Increase the data to 12 TiB and find the smallest metadata allocation that restores the ratio.", SIZING, ("setup", "placement", "ready")),
     "fragments": ("Erasure-coding fragment calculator", "Adjust the stripe and the amount of data. Take two fragments offline, then a third. Find the point where recovery becomes impossible.", FRAGMENTS, ("ec", "fault")),
     "storage": ("Storage domains and views", "A storage domain holds shared settings. A view exposes a named location within it, for example a Windows SMB share or an NFS export. Compare two views, create your own and test who can change a file.", DOMAINS, ("domains", "views")),
     "support": ("IBM or Cohesity?", "For IBM Storage Defender Data Protect covered by IBM, start with IBM Support or the first contact in your contract. IBM can engage Cohesity for installation issues when needed. A direct Cohesity agreement covers its own entitled products.", SUPPORT, ("ibm", "plugins", "cohesity"))
@@ -130,5 +165,5 @@ def practice(slug, overview=False):
 
 
 def shortcuts(slugs):
-    items = {"fragments":"Fragment calculator", "storage":"Domains and views", "support":"Support guide"}
+    items = {"sizing":"Disk ratio calculator", "fragments":"Fragment calculator", "storage":"Domains and views", "support":"Support guide"}
     return ''.join(f'<a href="#{k}">{items[k]} ↓</a>' for k in slugs)

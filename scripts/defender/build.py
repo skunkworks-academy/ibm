@@ -5,6 +5,7 @@ import json
 from .lessons import LESSONS
 from .operations import OPERATIONS
 from .tools import REFERENCES, practice, shortcuts
+from .aws import CLOUD_REFS, aws_content
 
 ROUTE = "/storage-defender/"
 HOST = "https://ibm.skunkworksacademy.com"
@@ -14,13 +15,13 @@ TITLE = "Cluster operations with IBM Storage Defender Data Protect"
 UNITS = LESSONS + OPERATIONS
 DOC = "https://www.ibm.com/docs/en/storage-defender/base?topic="
 SOURCES = {
+    **CLOUD_REFS,
     "product": ("Data Protect product capabilities", "https://www.ibm.com/products/storage-defender/data-protect"),
     "guides": ("Data Protect documentation and release-specific User Guides", DOC+"storage-defender-data-protect"),
     "plugins": ("Support for integrations and applications", REFERENCES["plugins"][1]),
     "redbook": ("IBM Redbooks, IBM Storage Defender: IBM Data Management Service and IBM Data Protect, chapter 3 (PDF)", "https://www.redbooks.ibm.com/redbooks/pdfs/sg248554.pdf"),
     "hardware": ("Third-party hardware support matrix", "https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-third-party-hardware-support-matrix"),
     "software": ("Third-party software support matrix", "https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-third-party-software-support-matrix"),
-    "cloud": ("Cloud deployment requirements", DOC+"dngceabudms-system-requirements"),
     "nodes": ("Node setup", DOC+"cluster-setting-up-nodes"),
     "plan": ("Planning worksheets", DOC+"installation-planning-worksheets"),
     "addresses": ("Network planning worksheet", DOC+"installation-worksheet-verifying-network-requirements"),
@@ -93,10 +94,12 @@ def home():
     <p class="ibm-lead">The first dispatch leaves at 05:30. Build a cluster for a Johannesburg depot, find a missing recovery point and get five nodes through a maintenance window.</p>
     <div class="ibm-actions">{button("Start lesson 01",ROUTE+"footprint/",True,"data-resume")}{button("View lessons","#lessons")}</div>
     <p class="meta">Foundation / 4 hours / 8 browser labs</p>
-    <nav class="jumps" aria-label="Practice and reading">{shortcuts(("fragments","storage","support"))}<a href="#resources">IBM resources ↓</a></nav></div>{rack()}</section>
+    <nav class="jumps" aria-label="Practice and reading"><a href="{ROUTE}aws/">AWS lab →</a>{shortcuts(("sizing","fragments","storage","support"))}<a href="#resources">IBM resources ↓</a></nav></div>{rack()}</section>
     <section id="lessons" class="split"><div><p class="ibm-kicker">01 / Course plan</p><h2>From an empty rack to a working service</h2>
     {progress()}<p>Each lesson includes an operator briefing, a simulation and three knowledge checks. Pass the lab and correct all three answers to complete the lesson. Retry as often as you need.</p>
-    <p><a href="{ROUTE}record/">View your practice record</a></p></div>{roadmap()}</section>
+    <p><a href="{ROUTE}record/">View your practice record</a></p>
+    <p><strong>Optional extension · 35 min</strong><br><a href="{ROUTE}aws/">Plan an AWS deployment and troubleshoot six incidents</a></p></div>{roadmap()}</section>
+    {practice('sizing', True)}
     {practice('fragments', True)}{practice('storage', True)}{practice('support', True)}
     <section class="split"><div><p class="ibm-kicker">02 / Before you start</p><h2>Set up for practice</h2></div>
     <div class="prose"><h3>What you need</h3><p>Bring basic IPv4 and virtual machine knowledge. Use a modern browser with JavaScript. No equipment, account or IBM licence is needed for these simulations. Work at your own pace or in pairs. The four-hour estimate includes time to repeat tests and discuss your choices.</p>
@@ -137,21 +140,35 @@ def table(rows):
     return f'<table><caption>Simulator readings</caption><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table>'
 
 
-def lesson(u, n):
-    extras = {"capacity": ("storage", "fragments"), "operations": ("support",)}.get(u["slug"], ())
-    prev = ROUTE if n == 1 else ROUTE + UNITS[n-2]['slug'] + "/"
-    following = ROUTE + (UNITS[n]['slug'] if n < 8 else 'record') + '/'
-    text = ''.join(f'<section><h2>{e(title)}</h2><p>{e(a)}</p><p>{e(b)}</p></section>' for title,a,b in u['sections'])
+def sidebar(u=None):
     links = ''.join(f'<li><a href="{ROUTE}{item["slug"]}/" '+
                     ('aria-current="page"' if item==u else '')+
                     f'><span>{i:02}</span> {e(item["title"])}<span data-state="{item["slug"]}"></span></a></li>' for i,item in enumerate(UNITS,1))
-    return f"""<div class="layout">
-    <aside aria-label="Learning path"><div><a href="{ROUTE}">← Course overview</a>{progress()}
+    return f"""<aside aria-label="Learning path"><div><a href="{ROUTE}">← Course overview</a>{progress()}
     <nav aria-label="All lessons"><ol>{links}</ol></nav>
-    <a href="{ROUTE}record/">Your practice record →</a></div></aside>
+    <a href="{ROUTE}record/">Your practice record →</a></div></aside>"""
+
+
+def aws_page():
+    return f"""<div class="layout">{sidebar()}<article>
+    {aws_content()}
+    <section id="references"><h2>IBM and AWS references</h2>
+    {source_list((*CLOUD_REFS,"software","support"))}</section>
+    <nav class="forward" aria-label="Continue"><a href="{ROUTE}">← Course overview</a>
+    {button("Size the protection plan",ROUTE+"capacity/",True)}</nav></article></div>"""
+
+
+def lesson(u, n):
+    extras = {"capacity": ("sizing", "storage", "fragments"), "operations": ("support",)}.get(u["slug"], ())
+    prev = ROUTE if n == 1 else ROUTE + UNITS[n-2]['slug'] + "/"
+    following = ROUTE + (UNITS[n]['slug'] if n < 8 else 'record') + '/'
+    text = ''.join(f'<section><h2>{e(title)}</h2><p>{e(a)}</p><p>{e(b)}</p></section>' for title,a,b in u['sections'])
+    extension = f'<p>Optional practice · <a href="{ROUTE}aws/">AWS implementation and troubleshooting lab</a></p>' if u['slug'] in ('footprint','capacity','operations') else ''
+    return f"""<div class="layout">{sidebar(u)}
     <article><p class="ibm-kicker">Lesson {n:02} / 08 &nbsp; · &nbsp; {u['time']} min</p><h1>{e(u['title'])}</h1>
     <p class="ibm-lead">{e(u['hook'])}</p>
     <p class="objective"><strong>Goal</strong> &nbsp; {e(u['goal'])}</p>
+    {extension}
     <nav class="jumps" aria-label="On this page">{shortcuts(extras)}<a href="#lab">Lab {n:02} ↓</a><a href="#check">Knowledge check ↓</a><a href="#references">IBM references ↓</a></nav>
     <div class="prose">{text}
     <div class="example"><strong>Worked example</strong><p>{e(u['example'])}</p></div></div>
@@ -196,6 +213,7 @@ def build_course(folder):
     assert all(len(u["checks"]) == 3 and all(0 <= q[2] < len(q[1]) for q in u["checks"]) for u in UNITS)
     pages = [("",TITLE,"Plan, create and maintain a simulated cluster in eight interactive labs. Practise IP allocation, expansion, recovery checks and upgrades.",home())]
     pages.extend((u['slug'],u['title'],u['goal'],lesson(u,n)) for n,u in enumerate(UNITS,1))
+    pages.append(("aws","Deploy and troubleshoot Data Protect on AWS","Practise NGCE service selection, regional vCPU quotas, bucket restrictions and six recovery and deployment incidents.",aws_page()))
     pages.append(("record","Your practice record","Review your results, revisit a lab and export a personal study record.",record()))
     for slug, title, desc, body in pages:
         url = HOST + ROUTE + (slug+"/" if slug else "")
@@ -247,5 +265,13 @@ def build_course(folder):
                  "Inherited settings and access decisions  ______________________", "", HOST+ROUTE+"#support",
                  "Compare an IBM installation fault with a separately contracted Cohesity incident. What confirms the first contact?",
                  "Support owner and evidence to include  ______________________"]
-    workbook += ["", "IBM resources / online", *[SOURCES[key][0]+"\n"+SOURCES[key][1] for key in READING]]
+    workbook += ["", "Virtual node sizing", HOST+ROUTE+"#sizing",
+                 "Calculate x/y for 12 TiB of data and 512 GiB of metadata. What is the smallest whole GiB increase that achieves x/y <= 16?",
+                 "Ratio, shortfall and release guide to consult  ______________________",
+                 "", "Optional AWS lab / 35 min", HOST+ROUTE+"aws/",
+                 "Compare three Core and three Performance nodes with 24 Standard vCPUs already in use. Calculate the required quota.",
+                 "Demand, headroom and constraints  ______________________",
+                 "For each incident, record the first useful signal, your decision and proof of service recovery."]
+    workbook += [f"Incident {i:02}  ______________________" for i in range(1,7)]
+    workbook += ["", "IBM and AWS resources / online", *[SOURCES[key][0]+"\n"+SOURCES[key][1] for key in (*READING,*CLOUD_REFS)]]
     (folder/"workbook.txt").write_text("\n".join(workbook)+"\n",encoding="utf-8")
