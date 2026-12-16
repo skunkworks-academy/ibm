@@ -24,7 +24,7 @@ The page positions Skunkworks Academy delivery across:
 
 ## SKA-DP-101 public pilot
 
-The independent [Storage Defender course](/storage-defender/) is generated during staging.
+The independent [Storage Defender course](https://ibm.skunkworksacademy.com/storage-defender/) is generated during staging.
 Edit the eight lessons in `scripts/defender/` and the simulator in `storage-defender/`.
 The stage includes an overview, eight lesson routes, a practice record and a text workbook.
 The course uses the common Academy shell and IBM theme. Its local design foundations come

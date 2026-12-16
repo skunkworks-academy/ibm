@@ -282,6 +282,11 @@
     } catch { $('[data-saved]').textContent = 'Storage unavailable. Could not confirm removal.'; }
   });
   addEventListener('pageshow', paint);
-  addEventListener('storage', () => { memory.clear(); paint(); });
+  addEventListener('storage', event => {
+    if (event.key === null) memory.clear();
+    else if (event.key.startsWith(key)) memory.delete(event.key.slice(key.length));
+    else return;
+    paint();
+  });
   paint();
 })();

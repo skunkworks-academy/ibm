@@ -102,6 +102,12 @@ module.exports = async ({browser,origin,fixture,site}) => {
     await page.click('#sim button');
     assert.match(await page.innerText('#receipt'),/Lab passed/);
     assert.match(await page.innerText('[data-saved]'),/Storage unavailable/);
+    for (const key of ['swa-theme','ska:dp101:v1:network']) {
+      await page.evaluate(key => dispatchEvent(new StorageEvent('storage',{key})),key);
+      assert.match(await page.innerText('.next-status'),/Lab passed/);
+    }
+    await page.evaluate(() => dispatchEvent(new StorageEvent('storage',{key:null})));
+    assert.match(await page.innerText('.next-status'),/Lab pending/);
     assert.deepEqual(errors,[]);
     console.log('PASS SKA-DP-101 sitemap, eight labs, seven branching events, 24 checks, retry, record, reset and blocked storage');
   } finally {
