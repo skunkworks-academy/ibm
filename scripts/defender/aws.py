@@ -6,7 +6,7 @@ AWS = "https://docs.aws.amazon.com/"
 CLOUD_REFS = {
     "ready": ("IBM Storage Ready Node model specifications", "https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-ibm-storage-ready-nodes-requirements-0"),
     "setup": ("IBM setup guides by edition and release", "https://www.ibm.com/support/pages/featured-documents-ibm-storage-defender-0"),
-    "ngce": ("IBM User’s Guide, AWS NGCE requirements, pp. 122–125 (PDF)", "https://www.ibm.com/docs/en/SSDR5G6_prod/pdf/b_isd_guide.pdf#page=123"),
+    "ngce": ("IBM Data Management Service User’s Guide, AWS NGCE node requirements and profiles, p. 186 (PDF)", "https://www.ibm.com/docs/en/SSDR5G6_prod/pdf/b_isd_guide.pdf#page=186"),
     "services": ("IBM guidance on AWS services and limits", IBM+"service-aws-services-utilized"),
     "bucket": ("IBM requirements for the S3 bucket", IBM+"service-creating-s3-bucket"),
     "deploy": ("IBM deployment procedure for AWS NGCE", IBM+"service-creating-aws-ngce-cluster"),
