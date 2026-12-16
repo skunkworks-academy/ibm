@@ -25,6 +25,8 @@ const mime = {
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
 const templates = [
+  {name: 'defender-overview', route: '/storage-defender/', audit: true},
+  {name: 'defender-lab', route: '/storage-defender/create/', audit: true},
   {name: 'catalogue', route: '/', audit: true},
   {name: 'infrastructure-hub', route: '/infrastructure-power/', audit: true},
   {name: 'ftm', route: '/ftm/'},
@@ -319,6 +321,7 @@ async function main() {
         await context.close();
       }
     }
+    await require('./defender.cjs')({browser, origin, fixture, site});
     await storageFailureBehavior(browser, origin);
   } finally {
     if (browser) await browser.close();

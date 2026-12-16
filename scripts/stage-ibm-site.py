@@ -11,6 +11,7 @@ import subprocess
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 
+from defender.build import build_course
 from ibm_site_contract import Document, ORIGIN, REVISION, apply_theme, check_site
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +59,7 @@ def stage(output, use_existing_courses=False):
                 if (destination / name).is_dir():
                     shutil.rmtree(destination / name)
             shutil.copytree(ROOT / course / "build", destination, dirs_exist_ok=True)
+    build_course(output / "storage-defender")
     (output / ".nojekyll").touch()
     for page in sorted(output.rglob("*.html")):
         relative = page.relative_to(output).as_posix()

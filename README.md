@@ -22,6 +22,25 @@ The page positions Skunkworks Academy delivery across:
 - `db2/cla96/` — IBM Db2 relational DBA self-paced learning experience
 - `db2/zbsec1/` — **ZBSEC1 · IBM Db2 for z/OS Banking Security**, including theory, Mermaid security architecture diagrams, labs, playbooks, tabletop exercises, compliance mapping, synthetic evidence and an 80% mastery assessment
 
+## SKA-DP-101 public pilot
+
+The independent [Storage Defender course](/storage-defender/) is generated during staging.
+Edit the eight lessons in `scripts/defender/` and the simulator in `storage-defender/`.
+The stage includes an overview, eight lesson routes, a practice record and a text workbook.
+The course uses the common Academy shell and IBM theme. Its local design foundations come
+from [tokens.css](https://brand.skunkworks.africa/tokens.css) and
+[components.css](https://brand.skunkworks.africa/components.css), version 1.0.0.
+
+The Johannesburg depot, incidents, teaching text, diagram and formative questions were
+created for the Academy. IBM documentation links provide product references. Keep vendor
+courseware, real equipment details, credentials and controlled assessments out of this site.
+All exercises run locally and represent simplified cases. No live operation or formal
+assessment takes place. Results are browser-local and can be exported or cleared.
+
+Stage with the commands below. The browser gate also runs `tests/defender.cjs` to exercise
+the ten sitemap entries, corrections, incident branches, local progress and export.
+Publish the IBM course before enabling its Academy catalogue and Learn links.
+
 ## Site architecture
 
 The site is intentionally static and GitHub Pages friendly.
