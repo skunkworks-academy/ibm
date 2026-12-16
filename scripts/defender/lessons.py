@@ -12,6 +12,12 @@ LESSONS = [
             ("Separate the failure domains",
              "A failure domain is a set of resources that can disappear together. Four virtual machines on one host have four operating systems and one host failure domain. Draw the power, switching and storage dependencies as well. Two separate hosts can still rely on the same datastore.",
              "For our fictional depot, the virtual estate is being replaced. The service owner requires a separate hardware estate, data at the depot and access during a wide-area network outage. Existing approved rack space and independent power feeds make a physical deployment a good fit."),
+            ("Can 64 GB replace 128 GB?",
+             "Identify the platform and exact model first. IBM lists the R6625XL 5888-D1E with 16, 32, 48 or 64 TB of storage and the R760XL 5888-D2L with 96 or 192 TB. Both examples specify two 16-core processors and 128 GB of memory per server. A 64 TB storage option says nothing about RAM. Substituting 64 GB would depart from those published configurations.",
+             "The AWS NGCE Core example instead uses 16 vCPUs and 64 GB per node. For a virtual appliance, use the Virtual Edition setup guide for the hypervisor, release and single-node or clustered topology. Check the allowed minimum and maximum node count, vCPU and RAM reservations, disk counts, controller and per-disk bounds. An installation that boots with less RAM does not establish support."),
+            ("Where is the capacity ceiling?",
+             "A 3 × 64 TB hardware example has 192 TB of listed storage before protection and reserves. This figure cannot predict the volume of source data you can protect. Account for workload change, recovery history, metadata, fault tolerance, maintenance and growth. Check the supported scale for the release before adding nodes.",
+             "Use the Ready Node specifications for IBM models and the third-party hardware matrix for other servers. The software matrix addresses compatibility. For Virtual Edition, record the exact setup guide revision and compare every node with the profile. If a required limit is absent, confirm it with IBM before accepting the design."),
             ("Compare alternatives on evidence",
              "With IBM Storage Ready Nodes, verify the model, rack, cooling, power, storage and network ports. With a supported Virtual Edition, check the hypervisor, reserved resources, disk settings and placement rules before importing a virtual appliance. Anti-affinity spreads guests across hosts. It cannot repair a shared storage dependency.",
              "For a supported AWS cloud deployment, review region, account permissions, network routes, quotas and the object storage tier. Confirm where the restore must run and how data will reach it. In each model, verify the exact release, entitlement and support matrix before accepting terms or ordering equipment.")
@@ -26,7 +32,7 @@ LESSONS = [
             ("All backup guests use the same datastore. Which event tests the biggest shared assumption?",["A guest restart","Loss of that datastore","A user password reset"],1,"The datastore can remove all guests at once. Count failure domains separately from guest instances."),
             ("What establishes that the depot can work through a WAN outage?",["A successful restore to an approved local destination with the WAN dependency removed in a rehearsal","A cloud inventory screen","An appliance invoice"],0,"Test the complete path in an isolated rehearsal, including access and the application owner’s acceptance."),
             ("A working local cluster is absent from the central inventory. What deserves investigation first?",["Disk geometry","The print queue","DMS association and organisation scope"],2,"DMS visibility depends on association and access. Missing inventory alone does not demonstrate missing data.")
-        ], refs=["product","guides","cloud","nodes","hardware","software"]),
+        ], refs=["product","guides","ready","setup","ngce","deploy","nodes","hardware","software"]),
     dict(
         slug="capacity", title="Size the protection plan", time=30,
         goal="Translate recovery requirements into a capacity estimate and explain the limits of that estimate.",

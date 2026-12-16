@@ -36,11 +36,12 @@ module.exports = async ({browser,origin,fixture,site}) => {
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));
   try {
-    for (const slug of ['',...labs.map(l=>l[0]+'/'),'record/']) {
+    for (const slug of ['',...labs.map(l=>l[0]+'/'),'record/','aws/']) {
       const url = 'https://ibm.skunkworksacademy.com/storage-defender/' + slug;
       assert.equal(map.split('<loc>'+url+'</loc>').length,2,url);
     }
     await page.goto(base);
+    await require('./defender-aws.cjs')(page,base);
     await require('./defender-tools.cjs')(page);
     assert.equal(await page.locator('.map a').count(),8);
     await page.locator('[data-resume]').press('Enter');

@@ -191,6 +191,102 @@
     select.addEventListener('change',display);
     display();
   }
+  function diskPlan(form) {
+    const x=byId('disk-x'), y=byId('disk-y');
+    const xu=byId('disk-x-unit'), yu=byId('disk-y-unit');
+    // Compare integer thousandths of GiB so rounding never decides a boundary.
+    const units=(field,unit)=>Math.round(field.valueAsNumber*1000)*(unit.value==='TiB'?1024:1);
+    const gib=n=>new Intl.NumberFormat('en-ZA',{maximumFractionDigits:3}).format(n)+' GiB';
+    function update() {
+      const valid=x.validity.valid && y.validity.valid;
+      byId('disk-metrics').hidden=!valid;
+      if (!valid) return status('disk-result','Enter positive capacities from 0.001 to 1000000, with up to three decimal places.',false);
+      const data=units(x,xu), meta=units(y,yu);
+      const difference=data-16*meta;
+      const missing=Math.max(0,Math.ceil(difference/16000));
+      const ratio=data/meta;
+      let display=String(Number(ratio.toFixed(4)));
+      if (display==='16' && difference) display=difference>0?'>16':'<16';
+      if (display==='0') display='<0.0001';
+      byId('disk-ratio').textContent=display+' : 1';
+      byId('disk-min').textContent=gib(Math.ceil(data/16000));
+      byId('disk-max').textContent=gib(16*meta/1000);
+      byId('disk-gap').textContent=gib(missing);
+      byId('disk-work').textContent=gib(data/1000)+' of data ÷ '+gib(meta/1000)+' of metadata. The ratio uses the unrounded totals.';
+      if (difference>0) return status('disk-result','Above 16:1. Add at least '+gib(missing)+' in whole GiB or reduce the proposed data allocation.',false);
+      if (data<=meta) return status('disk-result','Ratio within 16:1. Review the layout. The VMware example also requires metadata to be smaller than the data tier.',false);
+      status('disk-result',(difference===0?'Exactly at 16:1.':'Below 16:1.')+' The ratio fits. Confirm disk sizes and limits in the release guide.',true);
+    }
+    form.querySelectorAll('[data-disks]').forEach(button=>button.addEventListener('click',()=>{
+      [x.value,y.value]=button.dataset.disks.split(',');
+      xu.value='TiB';yu.value='GiB';update();
+    }));
+    form.addEventListener('input',update);
+    form.addEventListener('submit',e=>{e.preventDefault();update();});
+    update();
+  }
+
+  function awsPlan(form) {
+    const nodes=byId('aws-nodes'),quota=byId('aws-quota'),used=byId('aws-used');
+    const result=(message,ok=false)=>status('aws-outcome',message,ok);
+    function update() {
+      const valid=[nodes,quota,used].every(input=>input.validity.valid);
+      byId('aws-estimate').hidden=!valid;
+      if (!valid) return result('Use 1–12 nodes and whole vCPU counts between 0 and 999999.');
+      const profile=byId('aws-profile').selectedOptions[0].dataset;
+      const demand=Number(profile.cpu)*nodes.valueAsNumber;
+      const total=demand+used.valueAsNumber;
+      const spare=quota.valueAsNumber-total;
+      byId('aws-type').textContent=profile.instance;
+      byId('aws-spec').textContent=profile.cpu+' vCPU / '+profile.ram+' GB';
+      byId('aws-demand').textContent=demand;
+      byId('aws-total').textContent=total;
+      const blockers=[];
+      if (nodes.valueAsNumber<3) blockers.push('Use at least three nodes for this production exercise.');
+      if (used.valueAsNumber>quota.valueAsNumber) blockers.push('Check the account, Region and quota family. Reported usage already exceeds the quota.');
+      if (spare<0) blockers.push('Short by '+(-spare)+' vCPUs. Confirm an approved quota of at least '+total+' or release approved capacity.');
+      const bucket=byId('aws-bucket').value;
+      if (bucket==='shared') blockers.push('Select a dedicated S3 Standard bucket.');
+      if (byId('aws-ssm').value!=='ready') blockers.push('Verify Systems Manager connectivity from the chosen subnet.');
+      const lines=blockers.length?['Hold the proposal.',...blockers]:['Simulation checks passed. '+spare+' vCPUs remain. Verify release support, capacity and a test restore before sign-off.'];
+      if (bucket==='remote') lines.push('Advisory. IBM recommends the same Region. Review transfer charges and data residency.');
+      result(lines.join('\n'),!blockers.length);
+    }
+    form.addEventListener('input',update);
+    form.addEventListener('submit',event=>{event.preventDefault();update();});
+    byId('aws-reset').addEventListener('click',()=>{form.reset();update();});
+    update();
+
+    const cases=Array.from(document.querySelectorAll('.aws-case'));
+    const score=byId('aws-score');
+    function count() {
+      const solved=cases.filter(c=>!c.querySelector('.case-proof').hidden).length;
+      score.textContent=solved+' of '+cases.length+' incidents resolved';
+    }
+    function clear(c) {
+      c.querySelector('.receipt').textContent='';
+      c.querySelector('.case-proof').hidden=true;
+    }
+    for (const c of cases) {
+      c.addEventListener('change',()=>{clear(c);count();});
+      c.addEventListener('submit',event=>{
+        event.preventDefault();
+        const ok=new FormData(c).get('decision')===c.dataset.right;
+        const receipt=c.querySelector('.receipt');
+        receipt.classList.toggle('passed',ok);
+        c.querySelector('.case-proof').hidden=!ok;
+        count();
+        receipt.textContent=(ok?'Correct. ':'Review the symptom and try another action. ')+score.textContent+'.';
+      });
+    }
+    byId('aws-retry').addEventListener('click',()=>{
+      for (const c of cases) { c.reset();clear(c); }
+      count();
+      cases[0].querySelector('input').focus();
+    });
+  }
+  if (byId('disk-plan')) diskPlan(byId('disk-plan'));
+  if (byId('aws-plan')) awsPlan(byId('aws-plan'));
   if (byId('ec')) calculator(byId('ec'));
   if (byId('domain-lab')) lab();
   if (byId('support-case')) guide(byId('support-case'));

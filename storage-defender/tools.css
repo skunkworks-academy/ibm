@@ -1,4 +1,20 @@
 /* The same Academy practice tools appear in the course overview and lessons. */
+#ibm-learning.dp .aws-map {margin-top:24px}
+#ibm-learning.dp .aws-map div {border-top:1px solid var(--sk-border);padding:20px 0}
+#ibm-learning.dp .aws-map dt {color:var(--sk-link);font-weight:600}
+#ibm-learning.dp .aws-map dd {margin:6px 0 0}
+#ibm-learning.dp .aws-case {border-top:1px solid var(--sk-border);margin-block:28px;padding-top:24px}
+#ibm-learning.dp .aws-case fieldset p {margin:0 0 16px}
+#ibm-learning.dp .aws-case .choice {margin-bottom:10px}
+#ibm-learning.dp .aws-case button {margin-top:10px}
+#ibm-learning.dp .aws-case .case-proof {padding:16px;background:var(--sk-layer)}
+#ibm-learning.dp .practice #aws-outcome {white-space:pre-line}
+#ibm-learning.dp #aws-plan .tool-fields, #ibm-learning.dp #disk-plan .tool-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+#ibm-learning.dp :is(#services,#incidents,#implement,#references) {scroll-margin-top:100px}
+@media(max-width:600px) {
+  #ibm-learning.dp #aws-plan .tool-fields {grid-template-columns:1fr}
+  #ibm-learning.dp #aws-estimate .metrics {grid-template-columns:1fr}
+}
 #ibm-learning.dp .tool {scroll-margin-top:88px}
 #ibm-learning.dp .tool.in-lesson .practice {margin-top:24px}
 #ibm-learning.dp .tool .hint {color:var(--sk-muted);font-size:.92rem}

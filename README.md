@@ -28,6 +28,8 @@ The independent [Storage Defender course](https://ibm.skunkworksacademy.com/stor
 
 | Interactive course summary | What to try |
 | --- | --- |
+| [Virtual node sizing](https://ibm.skunkworksacademy.com/storage-defender/#sizing) | Convert TiB and GiB, test the preferred data-to-metadata ratio x/y ≤ 16 and calculate the shortfall per node. |
+| [AWS deployment and troubleshooting](https://ibm.skunkworksacademy.com/storage-defender/aws/) | Compare NGCE profiles, check regional EC2 quotas and resolve six simulated incidents. This optional 35-minute extension runs locally in the browser. |
 | [Erasure-coding fragment calculator](https://ibm.skunkworksacademy.com/storage-defender/#fragments) | Change the data and parity split, then remove fragments to find the recovery threshold. |
 | [Storage domains and views](https://ibm.skunkworksacademy.com/storage-defender/#storage) | Create a domain and two views, compare inherited settings and test file access before and after a lock expires. |
 | [IBM or Cohesity support guide](https://ibm.skunkworksacademy.com/storage-defender/#support) | Choose the affected product and agreement, then prepare a case for the right support team. |
@@ -48,7 +50,7 @@ These are fictional Academy exercises. Check supported layouts and fault domains
 - [Support information and release-specific guides](https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-support-information)
 
 Edit the eight lessons in `scripts/defender/` and the simulator in `storage-defender/`.
-The stage includes an overview, eight lesson routes, a practice record and a text workbook.
+The stage includes an overview, eight lesson routes, an AWS extension, a practice record and a text workbook.
 The course uses the common Academy shell and IBM theme. Its local design foundations come
 from [tokens.css](https://brand.skunkworks.africa/tokens.css) and
 [components.css](https://brand.skunkworks.africa/components.css), version 1.0.0.
@@ -60,7 +62,7 @@ All exercises run locally and represent simplified cases. No live operation or f
 assessment takes place. Results are browser-local and can be exported or cleared.
 
 Stage with the commands below. The browser gate also runs `tests/defender.cjs` to exercise
-the ten sitemap entries, corrections, incident branches, local progress and export.
+the eleven sitemap entries, corrections, incident branches, local progress and export.
 Publish the IBM course before enabling its Academy catalogue and Learn links.
 
 ## Site architecture
