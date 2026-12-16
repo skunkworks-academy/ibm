@@ -65,23 +65,73 @@ def fallback_document(relative):
 </section></main></body></html>'''
 
 
+class _FoundScript(Exception):
+    """Stop the HTML parser before it consumes a script's raw text."""
+
+
+class _ScriptStart(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        if tag == "script":
+            raise _FoundScript(self.getpos(), self.get_starttag_text(), dict(attrs))
+
+    def first(self, markup):
+        # feed() may buffer incomplete tokens across calls. Use the parser's
+        # source position, never the length of the last chunk fed to it.
+        try:
+            self.feed(markup)
+            self.close()
+        except _FoundScript as found:
+            (line, column), opening, attrs = found.args
+            offset = 0
+            for _ in range(line - 1):
+                offset = markup.index("\n", offset) + 1
+            return offset + column, opening, attrs
+        return None
+
+
+def _script_end(source, cursor):
+    """Find the raw-text boundary, including end tags with stray attributes."""
+    while (start := source.find("</", cursor)) != -1:
+        cursor = start + 2
+        if source[cursor:cursor + 6].lower() != "script":
+            continue
+        cursor += 6
+        if source.startswith(">", cursor):
+            return cursor + 1
+        if cursor == len(source) or source[cursor] not in " \t\n\f\r/":
+            continue
+        # Older HTMLParser releases miss end tags containing attributes.
+        # Tokenize the same tag without its slash to respect quoted '>'.
+        token = _ScriptStart().first("<" + source[start + 2:])
+        if token and token[0] == 0:
+            return start + len(token[1]) + 1
+        break
+    raise ValueError("Unterminated script element")
+
+
+def _remove_shell_scripts(source):
+    parts = []
+    cursor = retained = 0
+    while (script := _ScriptStart().first(source[cursor:])) is not None:
+        offset, opening, attrs = script
+        start = cursor + offset
+        cursor = _script_end(source, start + len(opening))
+        if (file_name(attrs.get("src")) in RUNTIME_FILES + LEGACY_RUNTIME_FILES
+                or "data-skunkworks-global-nav" in attrs
+                or "data-skunkworks-global-shell" in attrs):
+            parts.append(source[retained:start])
+            retained = cursor
+    parts.append(source[retained:])
+    return "".join(parts)
+
+
 def apply_theme(source, relative):
+    source = _remove_shell_scripts(source)
     if not re.search(r"<!doctype\s+html|<html\b|<head\b|<body\b", source, re.I):
-        # The repository has three placeholder routes containing only a shell
-        # script. Preserve their URLs while providing a usable public fallback.
-        remaining = re.sub(r"<script\b[^>]*>[\s\S]*?</script\s*>", "", source, flags=re.I).strip()
-        if remaining:
+        # Only known shell scripts can be discarded from placeholder routes.
+        if source.strip():
             raise ValueError(f"Unexpected HTML fragment needs a document: {relative}")
         source = fallback_document(relative)
-
-    def clean_script(match):
-        tag = Document(match.group(0)).matching("script")[0]
-        name = file_name(tag.get("src"))
-        if name in RUNTIME_FILES + LEGACY_RUNTIME_FILES:
-            return ""
-        if any(k in tag for k in ("data-skunkworks-global-nav", "data-skunkworks-global-shell")):
-            return ""
-        return match.group(0)
 
     def clean_link(match):
         tag = Document(match.group(0)).matching("link")[0]
@@ -91,7 +141,6 @@ def apply_theme(source, relative):
             return ""
         return match.group(0)
 
-    source = re.sub(r"<script\b[^>]*>[\s\S]*?</script\s*>", clean_script, source, flags=re.I)
     source = re.sub(r"<link\b[^>]*>", clean_link, source, flags=re.I)
     source = re.sub(r'<meta\b[^>]*name=["\']ibm-theme-revision["\'][^>]*>', "", source, flags=re.I)
     head = [
