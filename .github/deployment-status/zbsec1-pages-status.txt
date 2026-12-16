@@ -1,4 +1,4 @@
 ZBSEC1 Pages workflow status
-Source workflow SHA: bd0e8efd321266e161db6f2d7b78a84f127d8085
-Build result: cancelled
-Deploy result: cancelled
+Source workflow SHA: 74a362d9dd1cfd75f4596b133dec3dfdeb906734
+Build result: success
+Deploy result: success
