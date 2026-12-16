@@ -11,6 +11,7 @@ import subprocess
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 
+from aix.build import build_aix
 from defender.build import build_course
 from ibm_site_contract import Document, ORIGIN, REVISION, apply_theme, check_site
 
@@ -60,6 +61,7 @@ def stage(output, use_existing_courses=False):
                     shutil.rmtree(destination / name)
             shutil.copytree(ROOT / course / "build", destination, dirs_exist_ok=True)
     build_course(output / "storage-defender")
+    build_aix(output / "aix-power11")
     (output / ".nojekyll").touch()
     for page in sorted(output.rglob("*.html")):
         relative = page.relative_to(output).as_posix()

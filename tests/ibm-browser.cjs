@@ -25,6 +25,9 @@ const mime = {
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
 const templates = [
+  {name: 'aix-overview', route: '/aix-power11/', audit: true},
+  {name: 'aix-lab', route: '/aix-power11/validation/', audit: true},
+  {name: 'aix-checklist', route: '/aix-power11/checklist/', audit: true},
   {name: 'defender-overview', route: '/storage-defender/', audit: true},
   {name: 'defender-lab', route: '/storage-defender/create/', audit: true},
   {name: 'catalogue', route: '/', audit: true},
@@ -321,6 +324,7 @@ async function main() {
         await context.close();
       }
     }
+    await require('./aix.cjs')({browser, origin, fixture, site});
     await require('./defender.cjs')({browser, origin, fixture, site});
     await storageFailureBehavior(browser, origin);
   } finally {

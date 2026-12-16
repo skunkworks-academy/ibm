@@ -22,6 +22,28 @@ The page positions Skunkworks Academy delivery across:
 - `db2/cla96/` — IBM Db2 relational DBA self-paced learning experience
 - `db2/zbsec1/` — **ZBSEC1 · IBM Db2 for z/OS Banking Security**, including theory, Mermaid security architecture diagrams, labs, playbooks, tabletop exercises, compliance mapping, synthetic evidence and an 80% mastery assessment
 
+## SKA-AIX-101 · Deploy IBM AIX 7.3 on Power11
+
+The [course overview](https://ibm.skunkworksacademy.com/aix-power11/) and
+[four-sheet A4 checklist](https://ibm.skunkworksacademy.com/aix-power11/checklist/)
+are generated during staging. Eight lessons cover an S1122 installation from
+compatibility review through rollback and service acceptance. The four-hour
+estimate includes worked scenarios, documentation and worksheet practice.
+
+Edit the original teaching scenarios in `scripts/aix/lessons.py`, IBM references
+and page templates in `scripts/aix/build.py`, and print sheets in
+`scripts/aix/checklist.py`. The interaction and print styles live in `aix-power11/`.
+Recheck the [processor map](https://www.ibm.com/support/pages/node/7282898),
+[system maps](https://www.ibm.com/support/pages/node/6020074) and
+[VIOS support](https://www.ibm.com/support/pages/node/7240631) before refreshing
+the dated examples. The simulated decisions cannot determine live support.
+
+The public practice activities use fictional systems and have no server connection.
+Only a lab pass flag and best quiz score per lesson are stored locally. The
+checklist leaves identifying details for a controlled paper copy. The browser
+suite includes `tests/aix.cjs` for the ten routes, retries, path failures, practice
+export, scoped reset, storage errors and A4 pagination.
+
 ## SKA-DP-101 public pilot
 
 The independent [Storage Defender course](https://ibm.skunkworksacademy.com/storage-defender/) is generated during staging.
@@ -113,7 +135,7 @@ python3 scripts/check-ibm-site.py _site
 
 For a quick local preview using the previously committed course output, add `--use-existing-courses` to staging. Production always uses fresh course builds.
 
-The Pages workflow tests the final artifact on pull requests before deployment. Its browser gate covers 11 page templates at 390px, 768px and 1440px in light and dark modes, along with catalogue enquiries, shortlist persistence, mobile lesson navigation and interactive exercise state. Screenshots and accessibility findings are retained in the `ibm-browser-evidence` artifact. Contrast failures, missing assets, duplicate global chrome or horizontal page overflow stop publication.
+The Pages workflow tests the final artifact on pull requests before deployment. Its browser gate covers 16 page templates at 390px, 768px and 1440px in light and dark modes, along with catalogue enquiries, shortlist persistence, mobile lesson navigation and interactive exercise state. Screenshots and accessibility findings are retained in the `ibm-browser-evidence` artifact. Contrast failures, missing assets, duplicate global chrome or horizontal page overflow stop publication.
 
 To run that same browser gate locally, check out `skunkworks-academy/www` at the commit recorded in `assets/ibm-reference.json` into `_reference-www`, then run:
 

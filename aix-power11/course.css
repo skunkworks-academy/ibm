@@ -1,0 +1,121 @@
+/* The Academy IBM shell provides type, palette, buttons, focus and responsive gutters. */
+#ibm-learning.aix {overflow-wrap:anywhere}
+#ibm-learning.aix .crumb, #ibm-learning.aix .jumps {
+  display:flex; flex-wrap:wrap; gap:12px 24px; font-size:.9rem; padding:20px 0;
+}
+#ibm-learning.aix .crumb {border-bottom:1px solid var(--ibm-line)}
+#ibm-learning.aix .crumb a:last-child {margin-left:auto}
+#ibm-learning.aix .heading, #ibm-learning.aix .introcopy {padding:48px 0}
+#ibm-learning.aix .introcopy {max-width:76ch}
+#ibm-learning.aix .ibm-intro {align-items:center}
+#ibm-learning.aix .meta, #ibm-learning.aix .duration {
+  color:var(--ibm-muted); font-size:.9rem; margin-top:12px;
+}
+#ibm-learning.aix .topology {
+  padding:24px; margin:0; background:var(--ibm-plan-bg); color:var(--ibm-plan-text);
+  border:1px solid var(--ibm-line); border-top:4px solid var(--ibm-link);
+}
+#ibm-learning.aix figcaption {
+  display:flex; gap:12px; justify-content:space-between; font-size:.75rem; text-transform:uppercase; letter-spacing:.08em;
+}
+#ibm-learning.aix svg {display:block; width:100%; margin:20px 0}
+#ibm-learning.aix svg text {fill:var(--ibm-plan-bg); font-weight:600}
+#ibm-learning.aix [data-offline="a"] .route-a, #ibm-learning.aix [data-offline="b"] .route-b {opacity:.35}
+#ibm-learning.aix .switches {display:flex; flex-wrap:wrap; gap:8px}
+#ibm-learning.aix .switches button {
+  flex:1; padding:8px; border:1px solid currentColor; background:transparent; color:inherit;
+  font-size:.875rem; line-height:1.25; cursor:pointer; min-height:44px;
+}
+#ibm-learning.aix .switches button[aria-pressed="true"] {background:var(--ibm-plan-text);color:var(--ibm-plan-bg)}
+#ibm-learning.aix .switches button:focus-visible {outline-color:var(--ibm-plan-text)}
+#ibm-learning.aix #path-state {margin-top:16px; font-size:.9rem; min-height:3em}
+#ibm-learning.aix .split {
+  display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.85fr); gap:7%;
+  padding:48px 0; border-top:1px solid var(--ibm-line);
+}
+#ibm-learning.aix .copy {max-width:72ch}
+#ibm-learning.aix .copy p:not(.ibm-kicker), #ibm-learning.aix .introcopy p:not(.ibm-kicker) {line-height:1.65; margin:14px 0}
+#ibm-learning.aix .copy p+h3 {margin-top:32px}
+#ibm-learning.aix .copy h3 {font-weight:500}
+#ibm-learning.aix .roadmap, #ibm-learning.aix .sources {list-style:none; padding:0; margin:0}
+#ibm-learning.aix .roadmap a {
+  display:grid; grid-template-columns:2em minmax(0,1fr) auto; gap:16px; align-items:baseline;
+  padding:22px 16px; text-decoration:none; border-top:1px solid var(--ibm-line);
+}
+#ibm-learning.aix .roadmap a:hover, #ibm-learning.aix label:has(input[type=radio]:checked) {background:var(--ibm-layer)}
+#ibm-learning.aix .roadmap h3 {font-size:1.18rem; font-weight:500}
+#ibm-learning.aix .roadmap p {color:var(--ibm-text); font-size:.95rem; margin-top:8px}
+#ibm-learning.aix .duration {margin:0; text-align:right}
+#ibm-learning.aix .duration small {display:block; color:var(--ibm-link)}
+#ibm-learning.aix .sources li {padding:12px 0; border-bottom:1px solid var(--ibm-line)}
+#ibm-learning.aix progress {display:block; width:100%; height:12px; margin:8px 0; accent-color:var(--ibm-link)}
+#ibm-learning.aix summary {cursor:pointer; color:var(--ibm-link); padding:10px 0}
+#ibm-learning.aix table {width:100%; table-layout:fixed; border-collapse:collapse; color:inherit; font-size:.94rem}
+#ibm-learning.aix th, #ibm-learning.aix td {
+  text-align:left; padding:12px; vertical-align:top; border:1px solid var(--ibm-line); line-height:1.4;
+}
+#ibm-learning.aix th {background:var(--ibm-layer);font-weight:600}
+#ibm-learning.aix #lab th:first-child {width:36%}
+#ibm-learning.aix #record {width:100%; padding:10px; color:var(--ibm-text); background:var(--ibm-layer); font:inherit}
+#ibm-learning.aix[data-lesson="validation"] #lab td:first-child {font: .9rem/1.5 Consolas,monospace}
+#ibm-learning.aix form {display:grid; gap:22px; min-width:0}
+#ibm-learning.aix #practice {margin-top:28px}
+#ibm-learning.aix form button {justify-self:start}
+#ibm-learning.aix fieldset {margin:0; min-inline-size:0; padding:0; border:0}
+#ibm-learning.aix legend {font-size:1.15rem; font-weight:500; padding:0; margin-bottom:12px}
+#ibm-learning.aix label {font-size:1rem; color:var(--ibm-text)}
+#ibm-learning.aix input, #ibm-learning.aix select {padding:10px; max-width:100%; min-width:0; font-size:1rem}
+#ibm-learning.aix fieldset label, #ibm-learning.aix .sheet label {
+  display:flex; align-items:flex-start; gap:12px; padding:12px 4px; cursor:pointer; border-bottom:1px solid var(--ibm-line);
+}
+#ibm-learning.aix input:is([type=radio],[type=checkbox]) {
+  appearance:auto; flex:0 0 auto; width:19px; height:19px; margin:2px 0 0; padding:0; accent-color:var(--ibm-action);
+}
+#ibm-learning.aix .feedback, #ibm-learning.aix #bounds, #ibm-learning.aix #survival {
+  font-size:.95rem; border-left:3px solid var(--ibm-link); padding:12px 16px; margin-top:8px; background:var(--ibm-layer);
+}
+#ibm-learning.aix .result {font-weight:500}
+#ibm-learning.aix .result:empty, #ibm-learning.aix #save-state:empty {display:none}
+#ibm-learning.aix .sheet {max-width:920px; border-top:3px solid var(--ibm-link); padding:32px 0; margin-bottom:20px}
+#ibm-learning.aix .sheet h3 {margin:28px 0 12px; font-weight:500}
+#ibm-learning.aix .write {display:grid; grid-template-columns:1fr 1fr; gap:12px 24px; margin:16px 0}
+#ibm-learning.aix .write div {padding-bottom:24px; border-bottom:1px solid var(--ibm-control-border); color:var(--ibm-muted); font-size:.875rem}
+#ibm-learning.aix .paperfoot {margin-top:24px; font-size:.85rem}
+@media (max-width:900px) {
+  #ibm-learning.aix .split, #ibm-learning.aix .ibm-intro {grid-template-columns:100%; gap:24px; padding-block:32px}
+  #ibm-learning.aix .topology {max-width:560px; padding:16px}
+  #ibm-learning.aix .crumb a:last-child {margin-left:0}
+  #ibm-learning.aix .roadmap a {padding:16px 0; grid-template-columns:1.5em 1fr; gap:6px 12px}
+  #ibm-learning.aix .duration {grid-column:2; text-align:left}
+  #ibm-learning.aix .duration small {display:inline; margin-left:8px}
+  #ibm-learning.aix th, #ibm-learning.aix td {padding:8px; font-size:.875rem}
+  #ibm-learning.aix .sheet table {font-size:.85rem}
+}
+@media (max-width:500px) {
+  #ibm-learning.aix .write {grid-template-columns:1fr}
+  #ibm-learning.aix .sheet :is(td,th) {font-size:.8rem; padding:6px}
+}
+@media print {
+  @page {size:A4 portrait; margin:14mm}
+  body:has(.aix) > :not(main), #ibm-learning.aix .screen, #ibm-learning.aix noscript,
+  #ibm-learning.aix .switches {display:none!important}
+  html:has(.aix), body:has(.aix), #ibm-learning.aix, #ibm-learning.aix .ibm-wrap {
+    background:white!important; color:black!important; margin:0!important; padding:0!important; width:100%!important;
+    max-width:none!important; min-height:0!important; overflow:visible!important; height:auto!important;
+  }
+  #ibm-learning.aix .sheet {
+    --ibm-text:#111; --ibm-muted:#333; --ibm-link:#0055cc; --ibm-layer:#eee; --ibm-line:#aaa;
+    color:#111!important; background:white!important; margin:0; padding:3mm 0 0; width:100%;
+    font-size:10pt; line-height:1.22; break-inside:avoid;
+  }
+  #ibm-learning.aix .sheet+.sheet {break-before:page}
+  #ibm-learning.aix .sheet .ibm-kicker {margin:0 0 2mm; font-size:9pt}
+  #ibm-learning.aix .sheet h2 {font-size:20pt; margin:0 0 3mm}
+  #ibm-learning.aix .sheet h3 {font-size:12pt; margin:4mm 0 1mm}
+  #ibm-learning.aix .sheet label {padding:1.1mm 0; font-size:10pt; line-height:1.25; gap:2.5mm; border:0}
+  #ibm-learning.aix .sheet input[type=checkbox] {height:3.7mm; width:3.7mm; margin:0; color-scheme:light; print-color-adjust:exact}
+  #ibm-learning.aix .sheet .write {grid-template-columns:1fr 1fr; gap:2mm 8mm; margin:3mm 0}
+  #ibm-learning.aix .sheet .write div {padding-bottom:5mm; font-size:9pt}
+  #ibm-learning.aix .sheet :is(td,th) {font-size:9.5pt; line-height:1.18; padding:1.55mm}
+  #ibm-learning.aix .sheet .paperfoot {font-size:8pt; margin:4mm 0 0; border-top:1px solid #555; padding-top:2mm}
+}
