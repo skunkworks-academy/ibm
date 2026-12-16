@@ -43,6 +43,13 @@ class ScriptContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.render('<script src="/academy-navigation.js">unfinished')
 
+    def test_404_keeps_its_head_and_body_after_navigation_replacement(self):
+        path = Path(__file__).resolve().parents[1] / "404.html"
+        result = apply_theme(path.read_text(encoding="utf-8"), "404.html")
+        self.assertEqual(result.count("</head>"), 1)
+        self.assertIn("<h1>Page not found.</h1>", result)
+        self.assertNotIn("academy-navigation.js?", result)
+
     def test_existing_navigation_stubs_still_get_fallback_content(self):
         for route in ('wm646/index.html', 'wm666/index.html', 'db2/404.html'):
             page = Path(__file__).resolve().parents[1] / route

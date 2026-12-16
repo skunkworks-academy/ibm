@@ -65,14 +65,28 @@ def fallback_document(relative):
 </section></main></body></html>'''
 
 
+class _FoundScript(Exception):
+    """Stop the HTML parser before it consumes a script's raw text."""
+
+
 class _ScriptStart(HTMLParser):
-    """Read opening tags without reserializing the surrounding document."""
-
-    script = None
-
     def handle_starttag(self, tag, attrs):
         if tag == "script":
-            self.script = (self.get_starttag_text(), dict(attrs))
+            raise _FoundScript(self.getpos(), self.get_starttag_text(), dict(attrs))
+
+    def first(self, markup):
+        # feed() may buffer incomplete tokens across calls. Use the parser's
+        # source position, never the length of the last chunk fed to it.
+        try:
+            self.feed(markup)
+            self.close()
+        except _FoundScript as found:
+            (line, column), opening, attrs = found.args
+            offset = 0
+            for _ in range(line - 1):
+                offset = markup.index("\n", offset) + 1
+            return offset + column, opening, attrs
+        return None
 
 
 def _script_end(source, cursor):
@@ -82,36 +96,26 @@ def _script_end(source, cursor):
         if source[cursor:cursor + 6].lower() != "script":
             continue
         cursor += 6
-        if cursor == len(source) or source[cursor] not in " \t\n\f\r/>":
+        if source.startswith(">", cursor):
+            return cursor + 1
+        if cursor == len(source) or source[cursor] not in " \t\n\f\r/":
             continue
-        # HTMLParser on older Python releases misses end tags with attributes.
-        # Use its opening-tag tokenizer to honour quoted '>' in that suffix.
-        token = _ScriptStart()
-        token.feed("<script")
-        while (end := source.find(">", cursor)) != -1:
-            token.feed(source[cursor:end + 1])
-            if token.script is not None:
-                return end + 1
-            cursor = end + 1
+        # Older HTMLParser releases miss end tags containing attributes.
+        # Tokenize the same tag without its slash to respect quoted '>'.
+        token = _ScriptStart().first("<" + source[start + 2:])
+        if token and token[0] == 0:
+            return start + len(token[1]) + 1
         break
     raise ValueError("Unterminated script element")
 
 
 def _remove_shell_scripts(source):
-    parser = _ScriptStart()
     parts = []
     cursor = retained = 0
-    # Feed through each candidate tag boundary. HTMLParser handles quoted
-    # attributes and comments. Never parse JavaScript or JSON as HTML.
-    while (end := source.find(">", cursor)) != -1:
-        parser.feed(source[cursor:end + 1])
-        cursor = end + 1
-        if parser.script is None:
-            continue
-        opening, attrs = parser.script
-        start = cursor - len(opening)
-        cursor = _script_end(source, cursor)
-        parser = _ScriptStart()
+    while (script := _ScriptStart().first(source[cursor:])) is not None:
+        offset, opening, attrs = script
+        start = cursor + offset
+        cursor = _script_end(source, start + len(opening))
         if (file_name(attrs.get("src")) in RUNTIME_FILES + LEGACY_RUNTIME_FILES
                 or "data-skunkworks-global-nav" in attrs
                 or "data-skunkworks-global-shell" in attrs):
