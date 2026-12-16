@@ -1,0 +1,40 @@
+/* The same Academy practice tools appear in the course overview and lessons. */
+#ibm-learning.dp .tool {scroll-margin-top:88px}
+#ibm-learning.dp .tool.in-lesson .practice {margin-top:24px}
+#ibm-learning.dp .tool .hint {color:var(--sk-muted);font-size:.92rem}
+#ibm-learning.dp .practice {padding:clamp(16px,2.6vw,32px);background:var(--sk-layer);border-top:4px solid var(--sk-link);font-size:1rem;line-height:1.5}
+#ibm-learning.dp .practice [hidden] {display:none}
+#ibm-learning.dp .tool-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));gap:16px;align-items:end}
+#ibm-learning.dp .practice label {min-width:0;font-size:.95rem;font-weight:500}
+#ibm-learning.dp .practice .sk-input {display:block;width:100%;margin-top:8px;min-height:46px;background:var(--sk-bg);color:var(--sk-text)}
+#ibm-learning.dp .practice :is([role="group"],.presets) {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+#ibm-learning.dp .presets span {font-size:.93rem;margin-right:8px}
+#ibm-learning.dp .practice button:not(.cds--btn) {font:500 .95rem/1.4 var(--sk-font);color:var(--sk-link);min-height:44px;max-width:100%;padding:10px 14px;overflow-wrap:anywhere;cursor:pointer;background:var(--sk-bg);border:1px solid currentColor;border-radius:0}
+#ibm-learning.dp .practice button:not(.cds--btn):hover {text-decoration:underline}
+#ibm-learning.dp .practice :is(button,input,select,summary):focus-visible {outline:3px solid var(--sk-link);outline-offset:2px}
+#ibm-learning.dp .practice button[aria-pressed="true"]:not(.cds--btn) {background:var(--sk-link);color:var(--sk-bg);font-weight:600}
+#ibm-learning.dp .practice .metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--sk-border);margin:20px 0;border:1px solid var(--sk-border)}
+#ibm-learning.dp .metrics div {padding:14px;background:var(--sk-bg)}
+#ibm-learning.dp .metrics dt {color:var(--sk-muted);font-size:.9rem}
+#ibm-learning.dp .metrics dd {margin:4px 0 0;font:500 clamp(1.15rem,2vw,1.55rem)/1.25 var(--sk-mono)}
+#ibm-learning.dp #ec-blocks button {min-width:4rem;flex:1 0 auto;font-family:var(--sk-mono);border-bottom-width:4px}
+#ibm-learning.dp #ec-blocks .parity-cell {border-style:dashed;color:var(--sk-text)}
+#ibm-learning.dp #ec-blocks button[aria-pressed="true"] {background:var(--sk-bg);color:var(--sk-danger);text-decoration:line-through}
+#ibm-learning.dp .practice .verdict:empty {display:none}
+#ibm-learning.dp .practice .verdict:not(:empty) {color:var(--sk-danger);padding:12px 16px;margin:16px 0;background:var(--sk-bg);border-left:4px solid currentColor}
+#ibm-learning.dp #ec-error {color:var(--sk-danger)}
+#ibm-learning.dp .practice .readout {margin-top:16px;padding:16px;background:var(--sk-bg);border-left:4px solid var(--sk-link)}
+#ibm-learning.dp .readout code {display:block;margin-top:8px;font:500 .95rem/1.5 var(--sk-mono)}
+#ibm-learning.dp .practice .readout p {margin:8px 0 0}
+#ibm-learning.dp .practice .tool-heading {font-size:1.1rem;font-weight:600;margin:0 0 12px}
+#ibm-learning.dp .practice details {margin-top:20px}
+#ibm-learning.dp .practice details+details {margin-top:0}
+#ibm-learning.dp .practice details form {padding-bottom:20px}
+#ibm-learning.dp #access {border-top:1px solid var(--sk-border);padding-top:20px}
+#ibm-learning.dp :is(#storage-reset,#access button) {margin-top:16px}
+@media(max-width:450px) {
+  #ibm-learning.dp .practice {margin-inline:-6px}
+  #ibm-learning.dp .metrics div {padding:10px}
+  #ibm-learning.dp .presets span {width:100%}
+  #ibm-learning.dp .practice .sk-input {padding-inline:8px}
+}

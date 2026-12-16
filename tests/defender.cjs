@@ -41,6 +41,7 @@ module.exports = async ({browser,origin,fixture,site}) => {
       assert.equal(map.split('<loc>'+url+'</loc>').length,2,url);
     }
     await page.goto(base);
+    await require('./defender-tools.cjs')(page);
     assert.equal(await page.locator('.map a').count(),8);
     await page.locator('[data-resume]').press('Enter');
     for (const [i,[slug,values,invalid,answers,events]] of labs.entries()) {

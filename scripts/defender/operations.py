@@ -53,7 +53,7 @@ OPERATIONS = [
             ("Which result establishes a new recovery point?",["A scheduled start","A verified successful point for the affected object","A healthy switch"],1,"Object-level recovery evidence matters when a group includes several sources."),
             ("The local interface is healthy but DMS is empty. What should you compare?",["The cluster ID, organisation, access scope and claim state","The size of the largest backup","The restore destination path"],0,"Central inventory depends on association and visibility. Diagnose the local job separately."),
             ("Copying ends after 17 minutes. Validation needs 9 more. What is the measured interruption if copying began immediately?",["9 minutes","17 minutes","26 minutes"],2,"The service becomes usable after validation. Include both intervals.")
-        ],refs=["claim","product","support"]),
+        ],refs=["claim","product","plugins","support"]),
     dict(
         slug="expand", title="Add a fifth node", time=30,
         goal="Check candidate eligibility, reserve new endpoints and verify membership after a simulated expansion.",
@@ -80,7 +80,7 @@ OPERATIONS = [
             ("What distinguishes expansion from a fresh installation?",["A different administrator","A new DNS domain","Adding the candidate to the verified existing cluster"],2,"Check the target identity before confirmation. A second cluster cannot contribute membership to the first."),
             ("There are 8 TiB free and retained data grows by 2 TiB each day. What is the simple runway?",["Four days","Six days","Sixteen days"],0,"Divide remaining space by net daily growth. Actual growth may change."),
             ("The new node appears but protection fails. Which decision is defensible?",["Close because the member joined","Keep the change open and investigate the failed run","Immediately remove the new node"],1,"Membership alone cannot establish service health. Preserve evidence before another change.")
-        ],refs=["capacity","addresses","support"]),
+        ],refs=["capacity","addresses","hardware","support"]),
     dict(
         slug="upgrade", title="Control an upgrade", time=30,
         goal="Decide when to start an upgrade, monitor member versions and prove the service still works.",
@@ -107,5 +107,5 @@ OPERATIONS = [
             ("Which condition weakens an assurance of uninterrupted service?",["A long package name","The configuration cannot tolerate one unavailable node","The change record includes a test plan"],1,"Availability is conditional on resilience. Obtain an appropriate window and service-impact approval."),
             ("What does the central upgrade route require for package delivery?",["An accessible web server hosting the package","A copy on an operator’s disconnected laptop","A DNS alias alone"],0,"IBM distinguishes the central web-hosted package path from a direct local upload."),
             ("What supports closing the change?",["An upload progress bar at 100%","One member reports the new version","All expected versions, healthy services and verified protection and recovery"],2,"Check the service the business depends on as well as software versions.")
-        ],refs=["upgrade","support","claim"])
+        ],refs=["upgrade","support","claim","guides","hardware","software"])
 ]

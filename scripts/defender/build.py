@@ -4,6 +4,7 @@ import json
 
 from .lessons import LESSONS
 from .operations import OPERATIONS
+from .tools import REFERENCES, practice, shortcuts
 
 ROUTE = "/storage-defender/"
 HOST = "https://ibm.skunkworksacademy.com"
@@ -13,7 +14,12 @@ TITLE = "Cluster operations with IBM Storage Defender Data Protect"
 UNITS = LESSONS + OPERATIONS
 DOC = "https://www.ibm.com/docs/en/storage-defender/base?topic="
 SOURCES = {
-    "product": ("Data Protect capabilities", "https://www.ibm.com/products/storage-defender/data-protect"),
+    "product": ("Data Protect product capabilities", "https://www.ibm.com/products/storage-defender/data-protect"),
+    "guides": ("Data Protect documentation and release-specific User Guides", DOC+"storage-defender-data-protect"),
+    "plugins": ("Support for integrations and applications", REFERENCES["plugins"][1]),
+    "redbook": ("IBM Redbooks, IBM Storage Defender: IBM Data Management Service and IBM Data Protect, chapter 3 (PDF)", "https://www.redbooks.ibm.com/redbooks/pdfs/sg248554.pdf"),
+    "hardware": ("Third-party hardware support matrix", "https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-third-party-hardware-support-matrix"),
+    "software": ("Third-party software support matrix", "https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-third-party-software-support-matrix"),
     "cloud": ("Cloud deployment requirements", DOC+"dngceabudms-system-requirements"),
     "nodes": ("Node setup", DOC+"cluster-setting-up-nodes"),
     "plan": ("Planning worksheets", DOC+"installation-planning-worksheets"),
@@ -24,8 +30,9 @@ SOURCES = {
     "claim": ("Connecting to Data Management", DOC+"connections-connecting-cluster"),
     "capacity": ("Capacity prediction", DOC+"assist-cluster-capacity-prediction"),
     "upgrade": ("Upgrade procedure", DOC+"management-upgrading-clusters"),
-    "support": ("Release support information", "https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-support-information")
+    "support": ("Support information and release-specific guides", "https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-support-information")
 }
+READING = ("guides", "product", "redbook", "hardware", "software", "plugins", "support")
 
 
 def rack():
@@ -85,15 +92,20 @@ def home():
     <h1>Cluster operations <span>with IBM Storage Defender Data Protect</span></h1>
     <p class="ibm-lead">The first dispatch leaves at 05:30. Build a cluster for a Johannesburg depot, find a missing recovery point and get five nodes through a maintenance window.</p>
     <div class="ibm-actions">{button("Start lesson 01",ROUTE+"footprint/",True,"data-resume")}{button("View lessons","#lessons")}</div>
-    <p class="meta">Foundation / 4 hours / 8 browser labs</p></div>{rack()}</section>
+    <p class="meta">Foundation / 4 hours / 8 browser labs</p>
+    <nav class="jumps" aria-label="Practice and reading">{shortcuts(("fragments","storage","support"))}<a href="#resources">IBM resources ↓</a></nav></div>{rack()}</section>
     <section id="lessons" class="split"><div><p class="ibm-kicker">01 / Course plan</p><h2>From an empty rack to a working service</h2>
     {progress()}<p>Each lesson includes an operator briefing, a simulation and three knowledge checks. Pass the lab and correct all three answers to complete the lesson. Retry as often as you need.</p>
     <p><a href="{ROUTE}record/">View your practice record</a></p></div>{roadmap()}</section>
+    {practice('fragments', True)}{practice('storage', True)}{practice('support', True)}
     <section class="split"><div><p class="ibm-kicker">02 / Before you start</p><h2>Set up for practice</h2></div>
     <div class="prose"><h3>What you need</h3><p>Bring basic IPv4 and virtual machine knowledge. Use a modern browser with JavaScript. No equipment, account or IBM licence is needed for these simulations. Work at your own pace or in pairs. The four-hour estimate includes time to repeat tests and discuss your choices.</p>
     <h3>Working with the case</h3><p>All addresses, assets and events are fictional. Each lab starts from its own snapshot so you can repeat a lesson independently. Use the supplied examples only. The labs make no connections to a cluster.</p>
     <p>Practice results are stored in this browser where available. Export a copy before clearing site data. This independent Academy pilot does not issue IBM credit or a badge. Independent subject review is pending.</p>
-    <div class="ibm-actions">{button("Download workbook",ROUTE+"workbook.txt",False,"download")}{button("Enquire about training",REG)}</div></div></section>"""
+    <div class="ibm-actions">{button("Download workbook",ROUTE+"workbook.txt",False,"download")}{button("Enquire about training",REG)}</div></div></section>
+    <section class="split" id="resources"><div><p class="ibm-kicker">03 / Reference shelf</p><h2>IBM resources</h2>
+    <p>Use chapter 3 for the architecture. For a deployment decision, match the User Guide and both compatibility matrices to the installed release.</p></div>
+    <div>{source_list(READING)}<p>These links open IBM resources online. Some downloads require a support entitlement.</p></div></section>"""
 
 
 def field(spec):
@@ -126,6 +138,7 @@ def table(rows):
 
 
 def lesson(u, n):
+    extras = {"capacity": ("storage", "fragments"), "operations": ("support",)}.get(u["slug"], ())
     prev = ROUTE if n == 1 else ROUTE + UNITS[n-2]['slug'] + "/"
     following = ROUTE + (UNITS[n]['slug'] if n < 8 else 'record') + '/'
     text = ''.join(f'<section><h2>{e(title)}</h2><p>{e(a)}</p><p>{e(b)}</p></section>' for title,a,b in u['sections'])
@@ -139,9 +152,10 @@ def lesson(u, n):
     <article><p class="ibm-kicker">Lesson {n:02} / 08 &nbsp; · &nbsp; {u['time']} min</p><h1>{e(u['title'])}</h1>
     <p class="ibm-lead">{e(u['hook'])}</p>
     <p class="objective"><strong>Goal</strong> &nbsp; {e(u['goal'])}</p>
-    <nav class="jumps" aria-label="On this page"><a href="#lab">Lab {n:02} ↓</a><a href="#check">Knowledge check ↓</a><a href="#references">IBM references ↓</a></nav>
+    <nav class="jumps" aria-label="On this page">{shortcuts(extras)}<a href="#lab">Lab {n:02} ↓</a><a href="#check">Knowledge check ↓</a><a href="#references">IBM references ↓</a></nav>
     <div class="prose">{text}
     <div class="example"><strong>Worked example</strong><p>{e(u['example'])}</p></div></div>
+    {''.join(practice(k) for k in extras)}
     <section id="lab" class="panel"><p class="ibm-kicker">Lab {n:02} &nbsp; / &nbsp; Browser simulation</p>
     <h2>{e(u['lab'])}</h2><p>{e(u['prompt'])}</p>{table(u.get("table"))}
     <form id="sim"><div class="fields">{''.join(field(f) for f in u['fields'])}</div>
@@ -202,8 +216,10 @@ def build_course(folder):
 <link rel="icon" href="{ACADEMY}/images/favicon-search.png">
 <link rel="stylesheet" href="{ROUTE}brand/tokens.css"><link rel="stylesheet" href="{ROUTE}brand/components.css">
 <link rel="stylesheet" href="{ROUTE}course.css">
+<link rel="stylesheet" href="{ROUTE}tools.css">
 <script type="application/ld+json">{json.dumps(schema)}</script>
-<script defer src="{ROUTE}course.js"></script></head>
+<script defer src="{ROUTE}course.js"></script>
+<script defer src="{ROUTE}tools.js"></script></head>
 <body data-ad-inventory="ineligible"><a class="ibm-skip" href="#ibm-learning">Skip to course</a>
 <main id="ibm-learning" class="dp" tabindex="-1" data-page="{slug}">
 <div class="ibm-wrap"><nav class="crumb" aria-label="Breadcrumb">
@@ -224,4 +240,12 @@ def build_course(folder):
         workbook += ["Prediction  ______________________","Observed result  ______________________",
                      "One changed input and its effect  ______________________",u["reflect"],"______________________",
                      "Evidence to request before a real change  ______________________"]
+    workbook += ["", "Optional practice tools", HOST+ROUTE+"#fragments",
+                 "For a 12 TiB payload, compare 4 + 2 and 8 + 2. Predict the encoded sizes and test losing D1, D2 and P1.",
+                 "Parity cost and recovery limits  ______________________", "", HOST+ROUTE+"#storage",
+                 "Create two views in Finance. Which settings do they share? Who can delete a sealed invoice on days 4 and 30?",
+                 "Inherited settings and access decisions  ______________________", "", HOST+ROUTE+"#support",
+                 "Compare an IBM installation fault with a separately contracted Cohesity incident. What confirms the first contact?",
+                 "Support owner and evidence to include  ______________________"]
+    workbook += ["", "IBM resources / online", *[SOURCES[key][0]+"\n"+SOURCES[key][1] for key in READING]]
     (folder/"workbook.txt").write_text("\n".join(workbook)+"\n",encoding="utf-8")
