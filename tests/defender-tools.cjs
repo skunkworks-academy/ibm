@@ -1,0 +1,68 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+
+module.exports = async function checkTools(page) {
+  const result = id => page.innerText('#'+id);
+  const test = () => page.click('#access button');
+  assert.equal(await page.locator('#resources a').count(),7);
+  assert.equal(await result('ec-count'),'6');
+  assert.equal(await result('ec-raw'),'18 TiB');
+  assert.equal(await result('ec-eff'),'66.67%');
+  assert.equal(await result('ec-over'),'50%');
+  for (const id of ['D1','P2']) await page.locator('[data-label="'+id+'"]').press('Space');
+  assert.match(await result('ec-result'),/4 available.*Recoverable/);
+  await page.click('[data-label="D4"]');
+  assert.match(await result('ec-result'),/Unrecoverable/);
+  await page.fill('#ec-size','24');
+  assert.equal(await result('ec-raw'),'36 TiB');
+  assert.match(await result('ec-result'),/3 missing/);
+  await page.click('#ec-restore');
+  assert.match(await result('ec-result'),/Intact/);
+  await page.click('[data-ec="8,2"]');
+  assert.equal(await result('ec-raw'),'30 TiB');
+  await page.fill('#ec-k','1.5');
+  assert.ok(await page.isHidden('#ec-data'));
+  assert.ok(await page.isVisible('#ec-error'));
+  await page.click('#ec-reset');
+  assert.equal(await result('ec-raw'),'18 TiB');
+  await page.click('#views button:last-child');
+  assert.match(await result('view-detail'),/delivery-proof/);
+  assert.match(await result('view-detail'),/Audit/);
+  await test();
+  assert.match(await result('access-result'),/Denied/);
+  await page.click('#domains button:last-child');
+  assert.match(await result('view-detail'),/signed-receipts/);
+  await page.click('#make-domain summary');
+  await page.fill('#domain-form [name=label]','archive');
+  await page.click('#domain-form button');
+  assert.match(await result('storage-status'),/already used/);
+  await page.fill('#domain-form [name=label]','Finance');
+  await page.click('#domain-form button');
+  assert.ok(await page.isHidden('#access'));
+  assert.ok(await page.isVisible('#storage-reset'));
+  await page.click('#make-view summary');
+  await page.selectOption('#view-form [name=lock]','30');
+  await page.click('#view-form button');
+  assert.match(await result('view-detail'),/Finance \/ invoices/);
+  await test();
+  assert.match(await result('access-result'),/Allowed/);
+  await page.selectOption('#access [name=action]','Delete');
+  await test();
+  assert.match(await result('access-result'),/Blocked/);
+  await page.fill('#access [name=age]','30');
+  await test();
+  assert.match(await result('access-result'),/Allowed/);
+  await page.selectOption('#access [name=team]','Audit');
+  await test();
+  assert.match(await result('access-result'),/Denied/);
+  await page.click('#storage-reset');
+  assert.equal(await page.locator('#domains button').count(),2);
+  assert.match(await result('view-detail'),/dispatch/);
+  for (const [id,answer] of [['cohesity',/Cohesity Support Portal/],['plugin',/developer/],['unsure',/agreement/],['ibm',/IBM Support/]]) {
+    await page.selectOption('#support-case',id);
+    assert.match(await result('support-answer'),answer);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  console.log('PASS SKA-DP-101 fragment losses, storage views, file rules, support routes and resources');
+};

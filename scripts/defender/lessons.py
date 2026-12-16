@@ -26,7 +26,7 @@ LESSONS = [
             ("All backup guests use the same datastore. Which event tests the biggest shared assumption?",["A guest restart","Loss of that datastore","A user password reset"],1,"The datastore can remove all guests at once. Count failure domains separately from guest instances."),
             ("What establishes that the depot can work through a WAN outage?",["A successful restore to an approved local destination with the WAN dependency removed in a rehearsal","A cloud inventory screen","An appliance invoice"],0,"Test the complete path in an isolated rehearsal, including access and the application owner’s acceptance."),
             ("A working local cluster is absent from the central inventory. What deserves investigation first?",["Disk geometry","The print queue","DMS association and organisation scope"],2,"DMS visibility depends on association and access. Missing inventory alone does not demonstrate missing data.")
-        ], refs=["product","cloud","nodes"]),
+        ], refs=["product","guides","cloud","nodes","hardware","software"]),
     dict(
         slug="capacity", title="Size the protection plan", time=30,
         goal="Translate recovery requirements into a capacity estimate and explain the limits of that estimate.",
@@ -52,7 +52,7 @@ LESSONS = [
             ("The last usable point is two hours old. Which objective is directly at risk?",["RTO only","RPO","Neither until a restore starts"],1,"Point age measures potential data loss. Time a complete recovery separately for RTO."),
             ("A daily model retains seven points. How many changes follow the initial full copy?",["Seven","Eight","Six"],2,"The first day is already represented by the baseline. Subtract one from the number of days."),
             ("What needs approval before a long retention lock?",["Duration, affected copies, expiry and sustained capacity","A shorter display name","A preferred dashboard layout"],0,"A lock has operational consequences. Confirm ownership and space before committing to the retention period.")
-        ],refs=["product","capacity","support"]),
+        ],refs=["redbook","guides","product","capacity","support"]),
     dict(
         slug="network", title="Reserve the addresses", time=30,
         goal="Build a collision-free node, virtual IP and management address plan on two subnets.",
@@ -105,5 +105,5 @@ LESSONS = [
             ("A node contains data of unknown ownership. What should happen next?",["Initialise it to discover its size","Pause and verify its identity, owner and change authority","Add it and check later"],1,"Reinitialising can destroy existing data. Ownership and recovery approval come first."),
             ("Two cables share one upstream switch. What remains exposed?",["Failure of that switch","The spelling of the cluster name","The licence expiry date"],0,"Cable redundancy and switch redundancy cover different failure domains."),
             ("A host answers a network probe but its clock drifts. What should you inspect?",["The rack label","The daily retention count","NTP peer selection and synchronisation state"],2,"Reachability does not prove the client has accepted a time source.")
-        ],refs=["nodes","discovery","network"]),
+        ],refs=["nodes","discovery","network","hardware","software"]),
 ]

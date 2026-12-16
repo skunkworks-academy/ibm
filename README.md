@@ -25,6 +25,28 @@ The page positions Skunkworks Academy delivery across:
 ## SKA-DP-101 public pilot
 
 The independent [Storage Defender course](https://ibm.skunkworksacademy.com/storage-defender/) is generated during staging.
+
+| Interactive course summary | What to try |
+| --- | --- |
+| [Erasure-coding fragment calculator](https://ibm.skunkworksacademy.com/storage-defender/#fragments) | Change the data and parity split, then remove fragments to find the recovery threshold. |
+| [Storage domains and views](https://ibm.skunkworksacademy.com/storage-defender/#storage) | Create a domain and two views, compare inherited settings and test file access before and after a lock expires. |
+| [IBM or Cohesity support guide](https://ibm.skunkworksacademy.com/storage-defender/#support) | Choose the affected product and agreement, then prepare a case for the right support team. |
+
+With **4 data + 2 parity** fragments, a 12 TiB payload gives 6 fragments of 3 TiB each in the teaching model.
+The encoded size is `payload × (k + m) / k` = 18 TiB, with 50% overhead and 66.67% efficiency.
+Any four fragments of this idealised stripe suffice. Losing a third makes recovery impossible.
+These are fictional Academy exercises. Check supported layouts and fault domains before sizing a real cluster.
+
+**[IBM resources for SKA-DP-101](https://ibm.skunkworksacademy.com/storage-defender/#resources)**
+
+- [Data Protect documentation and release-specific User Guides](https://www.ibm.com/docs/en/storage-defender/base?topic=storage-defender-data-protect)
+- [Data Protect product capabilities](https://www.ibm.com/products/storage-defender/data-protect)
+- [Support for integrations and applications](https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-support-integrations-and-applications)
+- [IBM Redbooks, IBM Storage Defender: IBM Data Management Service and IBM Data Protect, chapter 3 (PDF)](https://www.redbooks.ibm.com/redbooks/pdfs/sg248554.pdf)
+- [Third-party hardware support matrix](https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-third-party-hardware-support-matrix)
+- [Third-party software support matrix](https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-third-party-software-support-matrix)
+- [Support information and release-specific guides](https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-support-information)
+
 Edit the eight lessons in `scripts/defender/` and the simulator in `storage-defender/`.
 The stage includes an overview, eight lesson routes, a practice record and a text workbook.
 The course uses the common Academy shell and IBM theme. Its local design foundations come
