@@ -55,6 +55,7 @@ The independent [Storage Defender course](https://ibm.skunkworksacademy.com/stor
 | [Erasure-coding fragment calculator](https://ibm.skunkworksacademy.com/storage-defender/#fragments) | Change the data and parity split, then remove fragments to find the recovery threshold. |
 | [Storage domains and views](https://ibm.skunkworksacademy.com/storage-defender/#storage) | Create a domain and two views, compare inherited settings and test file access before and after a lock expires. |
 | [IBM or Cohesity support guide](https://ibm.skunkworksacademy.com/storage-defender/#support) | Choose the affected product and agreement, then prepare a case for the right support team. |
+| [Support Site Connectivity Check lab](https://ibm.skunkworksacademy.com/storage-defender/connectivity/) | Interpret eight simulated traces, choose a cause and remedy, verify the rerun and answer five knowledge checks. Optional, 25 minutes. |
 
 With **4 data + 2 parity** fragments, a 12 TiB payload gives 6 fragments of 3 TiB each in the teaching model.
 The encoded size is `payload × (k + m) / k` = 18 TiB, with 50% overhead and 66.67% efficiency.
@@ -84,7 +85,7 @@ All exercises run locally and represent simplified cases. No live operation or f
 assessment takes place. Results are browser-local and can be exported or cleared.
 
 Stage with the commands below. The browser gate also runs `tests/defender.cjs` to exercise
-the eleven sitemap entries, corrections, incident branches, local progress and export.
+the twelve sitemap entries, corrections, incident branches, local progress and export.
 Publish the IBM course before enabling its Academy catalogue and Learn links.
 
 ## Site architecture
