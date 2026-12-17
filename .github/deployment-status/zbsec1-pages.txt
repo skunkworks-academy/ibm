@@ -1,5 +1,5 @@
 IBM shared-design GitHub Pages deployment verified.
-Source workflow SHA: db1f0b50fe98a007b257b33e1468b75682c621ce
+Source workflow SHA: b47f19397dd775e3f3736144b1f24a4ed993e669
 GitHub Pages URL: https://ibm.skunkworksacademy.com/
 Public URL: https://ibm.skunkworksacademy.com/db2/zbsec1/
 Verified by: actions/deploy-pages + release SHA + all public routes + shared CSS
