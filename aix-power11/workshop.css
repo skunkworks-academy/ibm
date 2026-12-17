@@ -7,6 +7,7 @@
 #ibm-learning.aix .workshop-list a:hover {background:var(--ibm-layer)}
 #ibm-learning.aix .workshop-list span, #ibm-learning.aix .workshop-list small {color:var(--ibm-muted); font-size:.88rem}
 #ibm-learning.aix #workshop {border-top:1px solid var(--ibm-line); padding:40px 0}
+#ibm-learning.aix .meta a {text-decoration:underline; text-underline-offset:.17em}
 #ibm-learning.aix #workshop .goal {margin-top:14px; max-width:86ch; line-height:1.6}
 #ibm-learning.aix #workshop .bench {
   display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
