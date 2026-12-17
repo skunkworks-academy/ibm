@@ -1,0 +1,204 @@
+// SKA-DP-101 only. The standalone course, previews and every other IBM course stay unmeasured.
+(() => {
+  'use strict';
+  const root = document.querySelector('#ibm-learning.dp');
+  const origin = 'https://ibm.skunkworksacademy.com';
+  const base = '/storage-defender/';
+  const slug = root?.dataset.page;
+  const lessons = ['footprint','capacity','network','readiness','create','operations','expand','upgrade'];
+  const path = base + (slug ? slug + '/' : '');
+  if (window.top !== window || location.origin !== origin || location.pathname !== path ||
+      !['','record','aws','connectivity',...lessons].includes(slug)) return;
+
+  const stream = 'G-NWBW8HWEDR';
+  const key = 'ska:dp101:analytics:v1';
+  const lifetime = 90 * 86400000;
+  const prefix = 'skadp101';
+  const panel = root.querySelector('#dp-privacy');
+  if (!panel) return;
+  const allow = panel.querySelector('#dp-allow');
+  const deny = panel.querySelector('#dp-deny');
+  const status = panel.querySelector('#dp-status');
+  const note = root.querySelector('#dp-note');
+  let frame, gtag, expiryTimer, sessionBlocked = false;
+  const used = new Set();
+
+  function preference() {
+    if (sessionBlocked || navigator.globalPrivacyControl === true ||
+        window.SkunkworksAnalyticsConsent === false) return {blocked:true};
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (typeof saved?.allowed === 'boolean' && Number.isSafeInteger(saved.until) &&
+          saved.until > Date.now() && saved.until <= Date.now() + lifetime) return saved;
+      if (saved !== null) localStorage.removeItem(key);
+    } catch { return {blocked:true}; }
+    return {};
+  }
+
+  function stop(clearCookies = true) {
+    clearTimeout(expiryTimer);
+    gtag = undefined;
+    used.clear();
+    if (frame) {
+      if (frame.contentWindow) frame.contentWindow['ga-disable-' + stream] = true;
+      frame.remove();
+      frame = undefined;
+    }
+    if (!clearCookies) return;
+    try {
+      for (const cookie of document.cookie.split(';')) {
+        const name = cookie.trim().split('=')[0];
+        if (name.startsWith(prefix + '_')) {
+          document.cookie = name + '=; Max-Age=0; Path=' + base + '; Secure; SameSite=Lax';
+        }
+      }
+    } catch { /* Cookies may be disabled. The tag has already been removed. */ }
+  }
+
+  function track(action, once = false) {
+    if (!gtag || (once && used.has(action))) return;
+    if (!preference().allowed) { sync(); return; }
+    if (once) used.add(action);
+    gtag('event', action === 'page_view' ? action : 'dp101_' + action, {
+      send_to:stream, course_id:'SKA-DP-101', course_page:slug || 'overview'
+    });
+  }
+
+  function loadTag(target, queue) {
+    if (target !== frame) return;
+    if (!preference().allowed) { sync(); return; }
+    const context = target.contentWindow;
+    if (context.location.href !== origin + base + 'activity-frame.htm') { stop(); return; }
+    context.SkunkworksAnalyticsConsent = true;
+    context.dataLayer = queue;
+    const script = context.document.createElement('script');
+    script.async = true;
+    script.referrerPolicy = 'no-referrer';
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + stream;
+    script.onerror = () => {
+      if (target !== frame) return;
+      stop(false);
+      note.textContent = 'Analytics could not load. Your course still works normally.';
+    };
+    context.document.head.append(script);
+  }
+
+  function start(until) {
+    // A separate empty document keeps automatic form/link listeners away from learner inputs.
+    // Remove the entire tag runtime on withdrawal, including any pending load.
+    frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden','true');
+    frame.tabIndex = -1;
+    frame.style.cssText = 'visibility:hidden;position:fixed;left:0;top:0;width:1px;height:1px;border:0;pointer-events:none';
+    frame.title = 'Course analytics';
+    frame.referrerPolicy = 'no-referrer';
+    const queue = [];
+    gtag = function () { queue.push(arguments); };
+    gtag('consent', 'default', {
+      analytics_storage:'granted', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'
+    });
+    gtag('js', new Date());
+    let referrer = '';
+    try {
+      const from = new URL(document.referrer);
+      if (['www.skunkworksacademy.com','skunkworksacademy.com','learn.skunkworksacademy.com',
+        'catalog.skunkworksacademy.com','ibm.skunkworksacademy.com','www.google.com',
+        'www.google.co.za','www.bing.com','www.linkedin.com','github.com'].includes(from.hostname)) {
+        referrer = 'https://' + from.hostname + '/';
+      }
+    } catch { /* No referring page. */ }
+    gtag('config', stream, {
+      send_page_view:false, page_location:origin + path, page_referrer:referrer,
+      page_title:document.title, allow_google_signals:false, allow_ad_personalization_signals:false,
+      cookie_prefix:prefix, cookie_domain:'none', cookie_path:base, cookie_update:false,
+      cookie_flags:'SameSite=Lax;Secure', cookie_expires:Math.max(1,Math.floor((until-Date.now())/1000))
+    });
+    frame.addEventListener('load', e => loadTag(e.currentTarget, queue), {once:true});
+    frame.src = base + 'activity-frame.htm';
+    document.body.append(frame);
+    track('page_view');
+    if (lessons.includes(slug)) track('lesson_view');
+  }
+
+  function sync() {
+    clearTimeout(expiryTimer);
+    const choice = preference();
+    const on = choice.allowed === true;
+    if (!on) stop();
+    if (choice.until) expiryTimer = setTimeout(sync, Math.min(86400000, Math.max(1,choice.until-Date.now())));
+    panel.hidden = false;
+    status.textContent = on ? 'On' : choice.blocked ? 'Off by browser or privacy setting' : 'Off';
+    allow.hidden = on || !!choice.blocked;
+    deny.textContent = on ? 'Turn off analytics' : 'Keep off';
+    panel.open = !choice.until && !choice.blocked;
+    if (on && !frame) start(choice.until);
+  }
+
+  function choose(allowed) {
+    if (allowed && preference().blocked) { sync(); return; }
+    try {
+      localStorage.setItem(key, JSON.stringify({allowed, until:Date.now()+lifetime}));
+    } catch {
+      sessionBlocked = true;
+      try { localStorage.removeItem(key); } catch { /* unavailable */ }
+    }
+    sync();
+    panel.querySelector('summary').focus({preventScroll:true});
+    note.textContent = sessionBlocked ? 'Analytics is off on this page. The browser could not save your choice.' : '';
+  }
+  allow.addEventListener('click', () => choose(true));
+  deny.addEventListener('click', () => choose(false));
+  window.addEventListener('storage', e => {
+    if (e.key === key || e.key === null) sync();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted) sync(); });
+  // Keep frozen history entries from resuming a previously consented tag.
+  window.addEventListener('pagehide', e => {
+    if (e.persisted) stop(false);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !preference().allowed && frame) sync();
+  });
+
+  // Only fixed event names cross the boundary. Never serialise form fields, answers or receipts.
+  for (const name of ['lab_attempt','lab_pass','quiz_attempt','quiz_pass','lesson_complete','course_complete']) {
+    root.addEventListener('dp:' + name, () => track(name));
+  }
+  root.addEventListener('submit', e => {
+    const form = e.target;
+    if (form.id === 'decision') {
+      track('incident_attempt');
+      if (form.hidden) track(root.querySelector('#check-status').classList.contains('passed')
+        ? 'incident_resolved' : 'incident_documented');
+    } else if (form.classList.contains('aws-case')) {
+      track('incident_attempt');
+      if (!form.querySelector('.case-proof').hidden) track('incident_resolved');
+    } else if (form.id === 'connect-quiz') {
+      track('quiz_attempt');
+      if (root.querySelector('#connect-score').classList.contains('passed')) track('quiz_pass');
+    }
+  });
+  const tools = [
+    ['#sizing','sizing_used'], ['#fragments','fragments_used'], ['#storage','storage_used'],
+    ['#support','support_guide_used'], ['#aws-plan','aws_planner_used']
+  ];
+  function measureTool(e) {
+    if (!e.target.closest('input,select,button')) return;
+    for (const [selector, name] of tools) {
+      if (e.target.closest(selector)) track(name, true);
+    }
+  }
+  root.addEventListener('change', measureTool);
+  root.addEventListener('click', e => {
+    const target = e.target.closest('a,button');
+    if (!target) return;
+    if (target.matches('[data-resume]')) track('start_or_resume');
+    else if (target.matches('a[download]')) track('workbook_click');
+    else if (target.matches('#export')) track('record_export');
+    else if (target.matches('#inspect-log[aria-expanded="true"]')) track('trace_open');
+    else if (target.matches('a[href*="/course-registration/"]')) track('enquiry_click');
+    else if (target.matches('.sources a')) track('reference_click');
+    else measureTool(e);
+  });
+  sync();
+})();

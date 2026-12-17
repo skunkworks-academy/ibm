@@ -27,6 +27,9 @@ async function fill(page, values) {
 }
 
 module.exports = async ({browser,origin,fixture,site}) => {
+  if (fs.existsSync(path.join(site, 'storage-defender/activity.js'))) {
+    await require('./defender-activity.cjs')(browser,site);
+  }
   const map = fs.readFileSync(path.join(site,'sitemap.xml'),'utf8');
   const base = origin + '/storage-defender/';
   const ctx = await browser.newContext({viewport:{width:390,height:920},reducedMotion:'reduce'});
@@ -95,7 +98,7 @@ module.exports = async ({browser,origin,fixture,site}) => {
     if (!await file.failure()) assert.equal(fs.readFileSync(await file.path(),'utf8'),output);
     else console.warn('Browser cancelled saving to disk. Verified export bytes and copy fallback.');
     assert.equal(output.split('Best knowledge check: 3/3').length,9);
-    await page.click('#ibm-learning details summary');
+    await page.locator('details:has(#clear) summary').click();
     await page.click('#clear');
     await page.reload();
     assert.equal(await page.locator('.map .passed').count(),0);

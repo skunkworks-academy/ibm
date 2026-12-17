@@ -73,7 +73,7 @@ These are fictional Academy exercises. Check supported layouts and fault domains
 - [Support information and release-specific guides](https://www.ibm.com/support/pages/ibm-storage-defender-data-protect-support-information)
 
 Edit the eight lessons in `scripts/defender/` and the simulator in `storage-defender/`.
-The stage includes an overview, eight lesson routes, an AWS extension, a practice record and a text workbook.
+The stage includes an overview, eight lessons, AWS and connectivity extensions, a practice record and a text workbook.
 The course uses the common Academy shell and IBM theme. Its local design foundations come
 from [tokens.css](https://brand.skunkworks.africa/tokens.css) and
 [components.css](https://brand.skunkworks.africa/components.css), version 1.0.0.
@@ -87,6 +87,61 @@ assessment takes place. Results are browser-local and can be exported or cleared
 Stage with the commands below. The browser gate also runs `tests/defender.cjs` to exercise
 the twelve sitemap entries, corrections, incident branches, local progress and export.
 Publish the IBM course before enabling its Academy catalogue and Learn links.
+
+### Course analytics
+
+On 17 December 2026 the Academy approved explicit, course-only opt-in for the existing
+GA4 stream `G-NWBW8HWEDR`. The purpose is to measure course discovery, identify difficult
+lessons and improve practice activities. This does not enable analytics elsewhere.
+
+**Read the reports**
+
+1. Open [Google Analytics](https://analytics.google.com/analytics/web/) with Academy reporting access.
+   Select the property containing the stream above. Use Realtime to check incoming events.
+2. In Pages and screens filter the page path to **starts with** `/storage-defender/`.
+   Compare views and active users by page. Review session source / medium for traffic.
+3. In Events filter event names by `dp101_`. In Explore, use event name and page path
+   as rows with event count and total users as values. No custom dimensions are needed.
+4. For a progression funnel, use a lesson view, a lab attempt, a lesson completion and a
+   course completion in sequence. Learners may enter through any lesson. Check the two
+   optional labs separately. Compare lab passes with attempts on the same lesson to spot
+   retries. An enquiry click measures intent. It does not confirm a registration.
+
+| Event names (course events use the prefix `dp101_`) | Trigger |
+| --- | --- |
+| `page_view` (standard GA4 event) | Current canonical course page on opt-in or consented navigation |
+| `start_or_resume`, `lesson_view` | Start/resume link activated, core lesson viewed |
+| `lab_attempt`, `lab_pass` | Core exercise submitted, all required steps passed |
+| `quiz_attempt`, `quiz_pass` | Core or connectivity check submitted, all questions correct |
+| `lesson_complete`, `course_complete` | Transition to a passed lab and full quiz marks, then all eight core lessons complete |
+| `trace_open`, `incident_attempt`, `incident_resolved`, `incident_documented` | Verbose output opened, AWS or support decision submitted, successful resolution, expected isolation recorded |
+| `sizing_used`, `fragments_used`, `storage_used`, `support_guide_used`, `aws_planner_used` | First interaction with each tool per measured page visit |
+| `workbook_click`, `record_export`, `reference_click`, `enquiry_click` | Resource or enquiry action requested |
+
+Each course event carries fixed `course_id` and `course_page` labels. Names, email
+addresses, user IDs, answers, individual scores, lab values, receipt text, query strings
+and fragments are excluded. The tag runs in an empty frame with a canonical page URL
+and selected referring origins only. Advertising consent and Google signals are disabled.
+GA4 can still process browser identifiers, device and network information. Counts describe
+consenting browsers and may undercount people who decline, block tags or use the offline
+edition. Reopening saved work does not generate completions. Clearing local results allows
+a new completion. No prior activity is uploaded.
+
+**Choice and retention**
+
+Course analytics defaults to off. The explicit preference and course-scoped analytics
+cookies expire within 90 days. Expired choices are discarded when checked. Use
+**Course analytics → Turn off analytics** on any page to stop collection across open
+course tabs and remove the course analytics cookies. This leaves local learning progress
+intact. Global Privacy Control, blocked preference storage and explicit host denial
+prevent activation. Withdrawal is prospective. Historical reporting follows the existing
+[GA4 property's retention settings](https://support.google.com/analytics/answer/7667196).
+The browser expiry does not set server retention. Property administrators can verify
+the configured period in Admin under Data retention.
+
+The release gate runs `tests/defender-activity.cjs` with intercepted requests in four
+locales. It verifies consent, event scope, retry and completion behaviour, withdrawal
+and expiry without contributing test traffic. See the [Academy analytics decision](https://github.com/skunkworks-academy/www/blob/main/docs/decisions/analytics-privacy.md).
 
 ## Site architecture
 
