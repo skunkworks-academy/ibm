@@ -324,6 +324,7 @@ async function main() {
         await context.close();
       }
     }
+    await require('./aix-workshop.cjs')({browser, origin, fixture});
     await require('./aix.cjs')({browser, origin, fixture, site});
     await require('./defender.cjs')({browser, origin, fixture, site});
     await storageFailureBehavior(browser, origin);

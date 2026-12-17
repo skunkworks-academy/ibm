@@ -1,0 +1,100 @@
+/* The course uses the Academy IBM tokens. The instrument and shell stay dark. */
+#ibm-learning.aix .workshop-list {list-style:none; margin:0; padding:0}
+#ibm-learning.aix .workshop-list a {
+  display:grid; grid-template-columns:2em 1fr auto; gap:10px; align-items:baseline;
+  padding:16px 8px; border-top:1px solid var(--ibm-line); text-decoration:none;
+}
+#ibm-learning.aix .workshop-list a:hover {background:var(--ibm-layer)}
+#ibm-learning.aix .workshop-list span, #ibm-learning.aix .workshop-list small {color:var(--ibm-muted); font-size:.88rem}
+#ibm-learning.aix #workshop {border-top:1px solid var(--ibm-line); padding:40px 0}
+#ibm-learning.aix .meta a {text-decoration:underline; text-underline-offset:.17em}
+#ibm-learning.aix #workshop .goal {margin-top:14px; max-width:86ch; line-height:1.6}
+#ibm-learning.aix #workshop .bench {
+  display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+  margin:26px 0 16px; border:1px solid var(--ibm-line);
+}
+#ibm-learning.aix #workshop .viewport {
+  position:relative; height:clamp(380px,32vw,480px); overflow:hidden;
+  color:#eef6ff; background-color:#07152b;
+  background-image:linear-gradient(#7db7ff0d 1px,transparent 1px),linear-gradient(90deg,#7db7ff0d 1px,transparent 1px),
+    radial-gradient(ellipse at 44% 55%,#173d68,#06112a 82%); background-size:26px 26px,26px 26px,100% 100%;
+}
+#ibm-learning.aix #workshop canvas {position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:pan-y pinch-zoom; cursor:grab}
+#ibm-learning.aix #workshop canvas:active {cursor:grabbing}
+#ibm-learning.aix #workshop .tags, #ibm-learning.aix #workshop .scene-id {pointer-events:none; position:absolute; inset:0}
+#ibm-learning.aix #workshop .tags span {
+  position:absolute; left:0; top:0; white-space:nowrap; font:600 13px/1.35 Consolas,monospace;
+  background:#051329f2; padding:4px 7px; border-left:2px solid currentColor;
+}
+#ibm-learning.aix #workshop .scene-id {
+  inset:15px auto auto 18px; color:#b3d5ff; letter-spacing:.09em; font:500 .75rem/1.1 Consolas,monospace; text-transform:uppercase;
+}
+#ibm-learning.aix #workshop .camera {
+  position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center; gap:6px;
+}
+#ibm-learning.aix #workshop button {
+  min-height:44px; min-width:44px; cursor:pointer; color:var(--ibm-link); border:1px solid var(--ibm-link);
+  background:transparent; font-size:.9rem; padding:8px 12px; line-height:1.25; border-radius:0;
+}
+#ibm-learning.aix #workshop .camera button {background:#091c36; border-color:#55789f; color:#fff}
+#ibm-learning.aix #workshop .camera button:is(#left,#right) {font-size:1.28rem}
+#ibm-learning.aix #workshop .camera button:hover {background:#173f72}
+#ibm-learning.aix #workshop :is(.viewport,.terminal) :focus-visible {outline:2px solid #9ddcff; outline-offset:2px}
+#ibm-learning.aix #workshop .stages {display:grid; grid-template-columns:repeat(3,1fr); background:var(--ibm-layer)}
+#ibm-learning.aix #workshop .stages button {border:none; border-bottom:3px solid transparent; color:var(--ibm-text); min-height:50px}
+#ibm-learning.aix #workshop .stages button[aria-pressed=true] {color:var(--ibm-link); border-bottom-color:currentColor; background:var(--ibm-bg); font-weight:600}
+#ibm-learning.aix #workshop .explanation {padding:18px 22px 0; line-height:1.6}
+#ibm-learning.aix #workshop #render-info {margin:10px 22px 20px; font-size:.84rem}
+#ibm-learning.aix #workshop .alternative {display:none}
+#ibm-learning.aix #workshop .viewport[data-view=summary] {height:auto; min-height:160px}
+#ibm-learning.aix #workshop .viewport[data-view=summary] :is(canvas,.tags) {display:none}
+#ibm-learning.aix #workshop .viewport[data-view=summary] .alternative {display:block; padding:52px 24px 24px; line-height:1.6}
+#ibm-learning.aix #workshop:has([data-view=summary]) .explanation {display:none}
+#ibm-learning.aix #workshop .shell {min-width:0; padding:clamp(18px,2.1vw,32px); background:var(--ibm-layer)}
+#ibm-learning.aix #workshop .term-head {display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; justify-content:space-between}
+#ibm-learning.aix #workshop .term-head h3 {font-weight:500}
+#ibm-learning.aix #workshop #step {font-size:.87rem; color:var(--ibm-link); font-weight:600}
+#ibm-learning.aix #workshop #task {margin:20px 0 14px; line-height:1.55; min-height:4.65em}
+#ibm-learning.aix #workshop #return-state:empty {display:none}
+#ibm-learning.aix #workshop #return-state {margin:0 0 12px; font-size:.88rem}
+#ibm-learning.aix #workshop .terminal {
+  font: .94rem/1.5 Consolas, 'Courier New',monospace; background:#081628; color:#e0edff;
+  border:1px solid #435f85; overflow-wrap:anywhere;
+}
+#ibm-learning.aix #workshop #transcript {padding:14px; height:176px; overflow:auto; white-space:pre-wrap}
+#ibm-learning.aix #workshop .banner {font-size:.84rem; color:#a8caff; margin-bottom:10px}
+#ibm-learning.aix #workshop .entered {color:#74f1d1}
+#ibm-learning.aix #workshop .answer {margin-bottom:6px}
+#ibm-learning.aix #workshop #console {
+  padding:10px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid #435f85;
+}
+#ibm-learning.aix #workshop #prompt {font:inherit; color:#74f1d1}
+#ibm-learning.aix #workshop #console input {
+  background:#0e2541!important; color:#fff!important; width:0; flex:1 1 104px; border:0; font:16px/1.4 Consolas,monospace!important;
+  height:44px; padding:7px; border-bottom:1px solid #80a8d5!important; margin:0; caret-color:#74f1d1;
+}
+#ibm-learning.aix #workshop #line::placeholder {color:#b8c9df; opacity:1}
+#ibm-learning.aix #workshop #console button, #ibm-learning.aix #workshop .support button:hover, #ibm-learning.aix #workshop #insert:hover {
+  background:var(--ibm-action); border-color:var(--ibm-action); color:white;
+}
+#ibm-learning.aix #workshop #coach {margin-top:14px; min-height:3em; font-size:.93rem}
+#ibm-learning.aix #workshop .support {display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+#ibm-learning.aix #workshop #example {display:flex; align-items:center; gap:12px; justify-content:space-between; margin-top:12px}
+#ibm-learning.aix #workshop #example code {color:var(--ibm-text); font:1rem/1.4 Consolas,monospace; white-space:pre-wrap}
+#ibm-learning.aix #workshop:not([data-ready]) :is(.shell,.viewport,.stages) {display:none}
+@media (max-width:960px) {
+  #ibm-learning.aix #workshop .bench {grid-template-columns:100%}
+  #ibm-learning.aix #workshop .viewport {height:clamp(335px,72vw,440px)}
+  #ibm-learning.aix #workshop #task {min-height:0}
+}
+@media (max-width:520px) {
+  #ibm-learning.aix #workshop .shell {padding:16px 12px}
+  #ibm-learning.aix #workshop .camera button, #ibm-learning.aix #workshop .stages button {padding:7px 5px; font-size:.83rem}
+  #ibm-learning.aix #workshop .tags span {font-size:11px; padding:3px 5px}
+  #ibm-learning.aix #workshop .explanation {padding:16px 14px 0}
+  #ibm-learning.aix #workshop #render-info {margin:8px 14px 14px}
+  #ibm-learning.aix #workshop #console {gap:5px; padding:8px}
+  #ibm-learning.aix #workshop #transcript {height:144px; padding:10px}
+  #ibm-learning.aix #workshop #console[data-reply] #prompt {width:100%}
+  #ibm-learning.aix #workshop .support button {padding:8px}
+}
