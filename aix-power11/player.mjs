@@ -141,8 +141,10 @@ export function createPlayer(root, slug, initial, fallback) {
     } catch { fallback(); }
   });
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    new IntersectionObserver(entries => {
+      // A deep link can cross both boundaries during the first layout.
+      // The last report reflects the position after the browser scrolls.
+      visible = entries[entries.length - 1].isIntersecting;
       if (visible) update(); else stop();
     }).observe(panel);
   }

@@ -28,6 +28,18 @@ module.exports = async function workshop({browser, origin, fixture, requireGL = 
       await input.press('Enter');
     };
     await page.addInitScript(() => {
+      // Simulate first layout and the anchor jump arriving in one callback.
+      // The earlier offscreen observation must not freeze the visible model.
+      window.IntersectionObserver = class extends IntersectionObserver {
+        constructor(callback, options) {
+          super((entries, observer) => {
+            const last = entries[entries.length - 1];
+            if (last.isIntersecting && last.target.matches('#workshop .viewport')) {
+              callback([{target:last.target, isIntersecting:false}, last], observer);
+            } else callback(entries, observer);
+          }, options);
+        }
+      };
       window.draws = 0;
       if (!window.WebGL2RenderingContext) return;
       const proto = WebGL2RenderingContext.prototype;
