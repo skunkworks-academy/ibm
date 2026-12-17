@@ -99,6 +99,9 @@ The only loader is [Google Tag Manager](https://tagmanager.google.com/) containe
 `dataLayer`. Keep the configuration in one place. Adding a separate GA4 configuration,
 automatic page view or forwarding tag in GTM could duplicate these events. Review
 container changes against this course's event and consent boundaries before publishing.
+The frame separates automatic measurement listeners from lesson forms. It is same-origin,
+so treat GTM publishing rights as site code access. Keep custom HTML, user data lookups
+and advertising tags out of this container. The frame restricts script and network origins.
 
 **Read the reports**
 
@@ -131,7 +134,8 @@ and selected referring origins only. Advertising consent and Google signals are 
 GA4 can still process browser identifiers, device and network information. Counts describe
 consenting browsers and may undercount people who decline, block tags or use the offline
 edition. Reopening saved work does not generate completions. Clearing local results allows
-a new completion. No prior activity is uploaded.
+a new completion. A browser lock deduplicates concurrent course completions across tabs.
+Browsers without Web Locks use a best-effort marker. No prior activity is uploaded.
 
 **Choice and retention**
 

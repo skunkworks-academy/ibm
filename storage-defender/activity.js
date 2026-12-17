@@ -13,6 +13,7 @@
   const container = 'GTM-N9K723H8';
   const stream = 'G-NWBW8HWEDR';
   const key = 'ska:dp101:analytics:v1';
+  const completion = key + ':complete';
   const lifetime = 90 * 86400000;
   const prefix = 'skadp101';
   const panel = root.querySelector('#dp-privacy');
@@ -46,6 +47,7 @@
       frame = undefined;
     }
     if (!clearCookies) return;
+    try { localStorage.removeItem(completion); } catch { /* Storage may be unavailable. */ }
     try {
       for (const cookie of document.cookie.split(';')) {
         const name = cookie.trim().split('=')[0];
@@ -71,13 +73,22 @@
     const context = target.contentWindow;
     if (context.location.href !== origin + base + 'activity-frame.htm') { stop(); return; }
     context.SkunkworksAnalyticsConsent = true;
-    context.dataLayer = queue;
+    // Hold the course commands until the container has loaded and consent is checked again.
+    context.dataLayer = [];
     context.gtag = gtag;
     const script = context.document.createElement('script');
     script.async = true;
     script.referrerPolicy = 'no-referrer';
     // GTM loads the destination from the queued config. Never add a second gtag.js loader.
     script.src = 'https://www.googletagmanager.com/gtm.js?id=' + container;
+    script.onload = () => {
+      if (frame !== target) return;
+      if (!preference().allowed) { sync(); return; }
+      gtag = function () { context.dataLayer.push(arguments); };
+      context.gtag = gtag;
+      context.dataLayer.push(...queue);
+      queue.length = 0;
+    };
     script.onerror = () => {
       if (target !== frame) return;
       stop(false);
@@ -165,9 +176,32 @@
   });
 
   // Only fixed event names cross the boundary. Never serialise form fields, answers or receipts.
-  for (const name of ['lab_attempt','lab_pass','quiz_attempt','quiz_pass','lesson_complete','course_complete']) {
+  for (const name of ['lab_attempt','lab_pass','quiz_attempt','quiz_pass','lesson_complete']) {
     root.addEventListener('dp:' + name, () => track(name));
   }
+  // Two tabs can both observe the last two saved lessons. Claim the transition once.
+  // The marker has the same lifetime as the explicit opt-in and carries no learner data.
+  root.addEventListener('dp:course_complete', () => {
+    if (!gtag || !preference().allowed) return;
+    const claim = () => {
+      const choice = preference();
+      if (!choice.allowed || !gtag || !lessons.every(slug => {
+        const value = JSON.parse(localStorage.getItem('ska:dp101:v1:' + slug));
+        return value?.best === 3 && value.receipt;
+      })) return;
+      if (localStorage.getItem(completion) === String(choice.until)) return;
+      localStorage.setItem(completion, String(choice.until));
+      track('course_complete');
+    };
+    // Best effort on older browsers. Storage failure must never interfere with learning.
+    try {
+      if (navigator.locks) navigator.locks.request(completion, claim).catch(() => {});
+      else claim();
+    } catch { /* No persistent progress to count. */ }
+  });
+  root.addEventListener('dp:clear', () => {
+    try { localStorage.removeItem(completion); } catch { /* No stored marker. */ }
+  });
   root.addEventListener('submit', e => {
     const form = e.target;
     if (form.id === 'decision') {

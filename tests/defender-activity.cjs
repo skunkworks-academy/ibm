@@ -12,12 +12,14 @@ module.exports = async function testActivity(browser, site) {
     const context = await browser.newContext({locale, serviceWorkers:'block', viewport:{width:390,height:900}});
     context.setDefaultTimeout(10000);
     let tags = 0, frames = 0;
+    let delayTag;
     const errors = [];
     context.on('page', page => page.on('pageerror', e => errors.push(e.message)));
-    await context.route('**/*', r => {
+    await context.route('**/*', async r => {
       const url = new URL(r.request().url());
       if (url.href === 'https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8') {
         tags++;
+        if (delayTag) await delayTag;
         return r.fulfill({contentType:'application/javascript', body:
           'document.cookie = "skadp101_ga=sample; Path=/storage-defender/; Secure";'});
       }
@@ -50,6 +52,7 @@ module.exports = async function testActivity(browser, site) {
       assert.deepEqual((await queue()).slice(0,4).map(item=>item[0]),['consent','gtm.js','js','config']);
       assert.deepEqual(await events(),['page_view']);
       const config = (await queue()).find(a=>a[0]==='config');
+      assert.ok((await queue()).filter(row=>row[0]==='event').every(row=>row[2].send_to===stream));
       assert.equal(config[1],stream);
       assert.equal(config[2].page_location,hub);
       assert.equal(config[2].send_page_view,false);
@@ -80,12 +83,28 @@ module.exports = async function testActivity(browser, site) {
         await page.fill('#days','15');
         await page.click('#sim button');
         await page.click('#quiz button');
+        await page.waitForFunction(()=>document.querySelector('iframe[title="Course analytics"]').contentWindow.dataLayer
+          .some(item=>item[1]==='dp101_course_complete'));
         const recorded = await events();
         for (const name of ['lab_pass','lesson_complete','course_complete']) {
           assert.equal(recorded.filter(k=>k==='dp101_'+name).length,1,name);
         }
         assert.equal(recorded.filter(e=>e==='dp101_lab_attempt').length,2);
         assert.equal(recorded.filter(e=>e==='dp101_quiz_pass').length,2);
+        assert.ok(recorded.includes('dp101_quiz_attempt'));
+        // Reproduce concurrent observations of the same transition behind one lock.
+        const peer = await context.newPage();
+        await peer.goto(hub+'upgrade/');
+        await peer.waitForFunction(()=>document.querySelector('iframe[title="Course analytics"]')?.contentWindow.dataLayer?.length);
+        await peer.evaluate(k=>localStorage.removeItem(k+':complete'),key);
+        const simultaneous = await Promise.all([page,peer].map(tab=>tab.evaluate(async k=>{
+          document.querySelector('main').dispatchEvent(new Event('dp:course_complete'));
+          await navigator.locks.request(k+':complete',()=>{});
+          return document.querySelector('iframe[title="Course analytics"]').contentWindow.dataLayer
+            .filter(item=>item[1]==='dp101_course_complete').length;
+        },key)));
+        assert.equal(simultaneous[0]+simultaneous[1],2); // Original completion plus one new transition.
+        await peer.close();
         assert.ok(!JSON.stringify(await queue()).includes('PRIVATE_'));
         await page.reload();
         await ready();
@@ -105,6 +124,10 @@ module.exports = async function testActivity(browser, site) {
         await incident.locator('input').nth(1).check();
         await incident.locator('button').click();
         assert.deepEqual(await events(),['page_view','dp101_incident_attempt','dp101_incident_resolved']);
+        await page.goto(hub+'record/');
+        await page.locator('details:has(#clear) summary').click();
+        await page.click('#clear');
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k+':complete'),key),null);
       }
 
       const other = await context.newPage();
@@ -115,6 +138,18 @@ module.exports = async function testActivity(browser, site) {
       await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
       assert.equal((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).length,0);
       await other.close();
+      // Hold the tag response and change the preference without delivering a storage event.
+      let release;
+      delayTag = new Promise(resolve=>{release=resolve;});
+      await page.click('#dp-privacy summary');
+      const waiting = page.waitForRequest('https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8');
+      await page.click('#dp-allow');
+      await waiting;
+      assert.deepEqual(await queue(),[]);
+      await page.evaluate(k=>localStorage.removeItem(k),key);
+      release();
+      await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
+      assert.equal((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).length,0);
       const previous = tags;
       await page.reload();
       assert.equal(tags,previous);

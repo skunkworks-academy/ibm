@@ -287,6 +287,7 @@
   $('#clear')?.addEventListener('click', () => {
     try {
       slugs.forEach(slug => localStorage.removeItem(key+slug));
+      root.dispatchEvent(new Event('dp:clear'));
       memory.clear();
       $('#copy-text').value = '';
       $('#copy-record').hidden = true;
