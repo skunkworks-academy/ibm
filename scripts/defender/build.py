@@ -6,6 +6,7 @@ from .lessons import LESSONS
 from .operations import OPERATIONS
 from .tools import REFERENCES, practice, shortcuts
 from .aws import CLOUD_REFS, aws_content
+from .connectivity import connectivity_content
 
 ROUTE = "/storage-defender/"
 HOST = "https://ibm.skunkworksacademy.com"
@@ -16,6 +17,9 @@ UNITS = LESSONS + OPERATIONS
 DOC = "https://www.ibm.com/docs/en/storage-defender/base?topic="
 SOURCES = {
     **CLOUD_REFS,
+    "telemetry": ("IBM support traffic and firewall requirements", DOC+"cluster-opening-firewall-ports-existing-security-group"),
+    "http": ("HTTP response codes including 407 and 503 · RFC 9110", "https://www.rfc-editor.org/rfc/rfc9110.html#section-15"),
+    "cert": ("Certificate validity · RFC 5280", "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.5"),
     "product": ("Data Protect product capabilities", "https://www.ibm.com/products/storage-defender/data-protect"),
     "guides": ("Data Protect documentation and release-specific User Guides", DOC+"storage-defender-data-protect"),
     "plugins": ("Support for integrations and applications", REFERENCES["plugins"][1]),
@@ -94,11 +98,12 @@ def home():
     <p class="ibm-lead">The first dispatch leaves at 05:30. Build a cluster for a Johannesburg depot, find a missing recovery point and get five nodes through a maintenance window.</p>
     <div class="ibm-actions">{button("Start lesson 01",ROUTE+"footprint/",True,"data-resume")}{button("View lessons","#lessons")}</div>
     <p class="meta">Foundation / 4 hours / 8 browser labs</p>
-    <nav class="jumps" aria-label="Practice and reading"><a href="{ROUTE}aws/">AWS lab →</a>{shortcuts(("sizing","fragments","storage","support"))}<a href="#resources">IBM resources ↓</a></nav></div>{rack()}</section>
+    <nav class="jumps" aria-label="Practice and reading"><a href="{ROUTE}connectivity/">Support connectivity lab →</a><a href="{ROUTE}aws/">AWS lab →</a>{shortcuts(("sizing","fragments","storage","support"))}<a href="#resources">IBM resources ↓</a></nav></div>{rack()}</section>
     <section id="lessons" class="split"><div><p class="ibm-kicker">01 / Course plan</p><h2>From an empty rack to a working service</h2>
     {progress()}<p>Each lesson includes an operator briefing, a simulation and three knowledge checks. Pass the lab and correct all three answers to complete the lesson. Retry as often as you need.</p>
     <p><a href="{ROUTE}record/">View your practice record</a></p>
-    <p><strong>Optional extension · 35 min</strong><br><a href="{ROUTE}aws/">Plan an AWS deployment and troubleshoot six incidents</a></p></div>{roadmap()}</section>
+    <p><strong>Optional extension · 35 min</strong><br><a href="{ROUTE}aws/">Plan an AWS deployment and troubleshoot six incidents</a></p>
+    <p><strong>Optional lab · 25 min</strong><br><a href="{ROUTE}connectivity/">Troubleshoot a failed Support Site Connectivity Check</a></p></div>{roadmap()}</section>
     {practice('sizing', True)}
     {practice('fragments', True)}{practice('storage', True)}{practice('support', True)}
     <section class="split"><div><p class="ibm-kicker">02 / Before you start</p><h2>Set up for practice</h2></div>
@@ -158,12 +163,23 @@ def aws_page():
     {button("Size the protection plan",ROUTE+"capacity/",True)}</nav></article></div>"""
 
 
+def connectivity_page():
+    return f"""<div class="layout">{sidebar()}<article>
+    {connectivity_content(check)}
+    <section id="references"><h2>IBM guidance and protocol references</h2>
+    {source_list(("telemetry","guides","support","http","cert"))}</section>
+    <nav class="forward" aria-label="Continue"><a href="{ROUTE}">← Course overview</a>
+    {button("Choose a support route",ROUTE+"#support",True)}</nav></article></div>"""
+
+
 def lesson(u, n):
     extras = {"capacity": ("sizing", "storage", "fragments"), "operations": ("support",)}.get(u["slug"], ())
     prev = ROUTE if n == 1 else ROUTE + UNITS[n-2]['slug'] + "/"
     following = ROUTE + (UNITS[n]['slug'] if n < 8 else 'record') + '/'
     text = ''.join(f'<section><h2>{e(title)}</h2><p>{e(a)}</p><p>{e(b)}</p></section>' for title,a,b in u['sections'])
     extension = f'<p>Optional practice · <a href="{ROUTE}aws/">AWS implementation and troubleshooting lab</a></p>' if u['slug'] in ('footprint','capacity','operations') else ''
+    if u["slug"] in ("network", "readiness", "operations"):
+        extension += f'<p>Optional lab · <a href="{ROUTE}connectivity/">Troubleshoot a failed Support Site Connectivity Check</a></p>'
     return f"""<div class="layout">{sidebar(u)}
     <article><p class="ibm-kicker">Lesson {n:02} / 08 &nbsp; · &nbsp; {u['time']} min</p><h1>{e(u['title'])}</h1>
     <p class="ibm-lead">{e(u['hook'])}</p>
@@ -214,6 +230,7 @@ def build_course(folder):
     pages = [("",TITLE,"Plan, create and maintain a simulated cluster in eight interactive labs. Practise IP allocation, expansion, recovery checks and upgrades.",home())]
     pages.extend((u['slug'],u['title'],u['goal'],lesson(u,n)) for n,u in enumerate(UNITS,1))
     pages.append(("aws","Deploy and troubleshoot Data Protect on AWS","Practise NGCE service selection, regional vCPU quotas, bucket restrictions and six recovery and deployment incidents.",aws_page()))
+    pages.append(("connectivity","Support Site Connectivity Check troubleshooting lab","Read simulated Data Protect logs, investigate eight causes, verify the outcome and answer five knowledge checks.",connectivity_page()))
     pages.append(("record","Your practice record","Review your results, revisit a lab and export a personal study record.",record()))
     for slug, title, desc, body in pages:
         url = HOST + ROUTE + (slug+"/" if slug else "")
@@ -225,6 +242,7 @@ def build_course(folder):
         if not slug:
             schema.update(courseCode="SKA-DP-101",timeRequired="PT4H",educationalLevel="Foundation")
         full_title = title + (" | SKA-DP-101" if slug else "") + " | Skunkworks Academy"
+        extra_script = f'<script defer src="{ROUTE}connectivity.js"></script>' if slug == "connectivity" else ""
         (target/"index.html").write_text(f"""<!doctype html>
 <html lang="en-ZA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(full_title)}</title><meta name="description" content="{e(desc)}">
@@ -237,7 +255,7 @@ def build_course(folder):
 <link rel="stylesheet" href="{ROUTE}tools.css">
 <script type="application/ld+json">{json.dumps(schema)}</script>
 <script defer src="{ROUTE}course.js"></script>
-<script defer src="{ROUTE}tools.js"></script></head>
+<script defer src="{ROUTE}tools.js"></script>{extra_script}</head>
 <body data-ad-inventory="ineligible"><a class="ibm-skip" href="#ibm-learning">Skip to course</a>
 <main id="ibm-learning" class="dp" tabindex="-1" data-page="{slug}">
 <div class="ibm-wrap"><nav class="crumb" aria-label="Breadcrumb">
@@ -273,5 +291,9 @@ def build_course(folder):
                  "Demand, headroom and constraints  ______________________",
                  "For each incident, record the first useful signal, your decision and proof of service recovery."]
     workbook += [f"Incident {i:02}  ______________________" for i in range(1,7)]
-    workbook += ["", "IBM and AWS resources / online", *[SOURCES[key][0]+"\n"+SOURCES[key][1] for key in (*READING,*CLOUD_REFS)]]
+    workbook += ["", "Optional Support Site Connectivity Check lab / 25 min", HOST+ROUTE+"connectivity/",
+                 "Capture the first failure, corroborating evidence, approved action and rerun result. Which ticket stays red and why?"]
+    workbook += [f"Ticket {i:02}  Evidence ________  Action ________  Result ________" for i in range(1,9)]
+    workbook += ["Handover owner and impact ________  Knowledge checks ____ / 5",
+                 "", "IBM, AWS and protocol resources / online", *[SOURCES[key][0]+"\n"+SOURCES[key][1] for key in (*READING,*CLOUD_REFS,"telemetry","http","cert")]]
     (folder/"workbook.txt").write_text("\n".join(workbook)+"\n",encoding="utf-8")

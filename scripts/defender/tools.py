@@ -108,6 +108,7 @@ SUPPORT = """
     <option value="unsure">Contract or support owner unknown</option>
   </select>
   <div id="support-answer" class="readout" aria-live="polite"></div>
+  <p><a href="/storage-defender/connectivity/">Investigate a failed support check in the troubleshooting lab →</a></p>
   <details><summary>What should the case contain?</summary>
     <p>Record the entitled product, deployment type, versions, incident time with time zone, affected services and business impact. Include the last successful run, recent changes, reproducible symptoms and redacted error references.</p>
     <p>Share diagnostics through the approved support portal. Keep credentials, tokens and customer records out of the summary. For a critical outage, use the urgent escalation route in your agreement.</p>

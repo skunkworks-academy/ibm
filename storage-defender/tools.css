@@ -1,4 +1,20 @@
 /* The same Academy practice tools appear in the course overview and lessons. */
+#ibm-learning.dp :is(#guide,#knowledge) {scroll-margin-top:100px}
+#ibm-learning.dp #connection-lab :is(.ticket-bar,.check-summary div) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+#ibm-learning.dp #connection-lab .ticket-bar label {width:min(100%,200px)}
+#ibm-learning.dp #ticket-count {color:var(--sk-link);font-weight:600}
+#ibm-learning.dp .check-summary {display:grid;gap:8px;margin-block:20px;background:var(--sk-bg);padding:18px}
+#ibm-learning.dp #check-status {color:var(--sk-danger);border:1px solid currentColor;padding:2px 10px;font-size:.92rem}
+#ibm-learning.dp #connection-lab pre {margin:20px 0;padding:18px;background:var(--sk-group-carbon);color:var(--sk-group-white);font:400 .92rem/1.65 var(--sk-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#ibm-learning.dp #connection-lab .documented {color:var(--sk-link)}
+#ibm-learning.dp #plan-note {margin-block:16px}
+#ibm-learning.dp #connect-quiz fieldset {margin:32px 0}
+#ibm-learning.dp #connect-quiz .choice+.choice {margin-top:8px}
+#ibm-learning.dp #connect-quiz .result[hidden] {display:none}
+@media(max-width:650px) {
+  #ibm-learning.dp #connection-lab .tool-fields {grid-template-columns:minmax(0,1fr)}
+  #ibm-learning.dp #connection-lab pre {padding:12px;font-size:.875rem}
+}
 #ibm-learning.dp .aws-map {margin-top:24px}
 #ibm-learning.dp .aws-map div {border-top:1px solid var(--sk-border);padding:20px 0}
 #ibm-learning.dp .aws-map dt {color:var(--sk-link);font-weight:600}
