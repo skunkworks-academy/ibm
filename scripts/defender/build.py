@@ -255,13 +255,23 @@ def build_course(folder):
 <link rel="stylesheet" href="{ROUTE}tools.css">
 <script type="application/ld+json">{json.dumps(schema)}</script>
 <script defer src="{ROUTE}course.js"></script>
-<script defer src="{ROUTE}tools.js"></script>{extra_script}</head>
+<script defer src="{ROUTE}tools.js"></script>{extra_script}
+<script defer src="{ROUTE}activity.js"></script></head>
 <body data-ad-inventory="ineligible"><a class="ibm-skip" href="#ibm-learning">Skip to course</a>
 <main id="ibm-learning" class="dp" tabindex="-1" data-page="{slug}">
 <div class="ibm-wrap"><nav class="crumb" aria-label="Breadcrumb">
 <a href="/">IBM learning</a><span>/</span><a href="{ROUTE}">SKA-DP-101</a>
 <a href="{ROUTE}record/">Practice record ↗</a></nav>
 <noscript>Reading and the workbook are available. Enable JavaScript to run labs, check answers and save progress.</noscript>
+<details id="dp-privacy" hidden>
+<summary>Course analytics · <span id="dp-status">Off</span></summary>
+<p>Help the Academy improve this course. Google Analytics counts visits, lab attempts, practice outcomes and resource clicks. We exclude names, answers and lab inputs.</p>
+<p>Optional cookies and your choice last up to 90 days. Change this here anytime. Progress works either way. <a href="{ACADEMY}/privacy.html">Privacy policy</a></p>
+<div class="ibm-actions">
+<button type="button" class="cds--btn cds--btn--tertiary" id="dp-allow">Allow analytics</button>
+<button type="button" class="cds--btn cds--btn--tertiary" id="dp-deny">Keep off</button>
+</div></details>
+<span role="status" id="dp-note"></span>
 {body}
 <div class="tail"><span>Skunkworks Academy &nbsp; / &nbsp; Independent practice course</span>
 <a href="{ROUTE}workbook.txt" download>Workbook ↓</a><a href="{ACADEMY}/courses/storage-defender-cluster-operations">Catalogue</a>

@@ -25,11 +25,20 @@
     } catch { return {best: 0, receipt: ''}; }
   }
   function save(values) {
-    const next = {...read(page), ...values};
+    const previous = read(page);
+    const next = {...previous, ...values};
     memory.set(page, next);
     try { localStorage.setItem(key + page, JSON.stringify(next)); }
     catch { persistent = false; }
     paint();
+    // Report transitions only. Rendering saved progress must never create completions.
+    if (next.receipt && next.best === 3 && !(previous.receipt && previous.best === 3)) {
+      root.dispatchEvent(new Event('dp:lesson_complete'));
+      if (slugs.length === 8 && slugs.every(slug => {
+        const result = read(slug);
+        return result.best === 3 && result.receipt;
+      })) root.dispatchEvent(new Event('dp:course_complete'));
+    }
   }
   function paint() {
     let count = 0;
@@ -194,6 +203,7 @@
       if (step >= sequence.length) {
         panel.hidden = true;
         save({receipt:message});
+        root.dispatchEvent(new Event('dp:lab_pass'));
         feedback(receipt, 'Lab passed\n' + message, true);
         return;
       }
@@ -228,6 +238,7 @@
     });
     sim.addEventListener('submit', event => {
       event.preventDefault();
+      root.dispatchEvent(new Event('dp:lab_attempt'));
       const {ok,message} = evaluate(new FormData(sim));
       receipt.textContent = '';
       if (ok) advance(0, message);
@@ -249,6 +260,8 @@
         result.classList.toggle('passed',ok);
         result.hidden = false;
       }
+      root.dispatchEvent(new Event('dp:quiz_attempt'));
+      if (score === 3) root.dispatchEvent(new Event('dp:quiz_pass'));
       save({best: Math.max(score,read(page).best)});
       feedback($('#score'), score + '/3 · ' + (score === 3 ? 'All correct.' : 'Read the explanations above and retry the missed questions.'),score===3);
     });
@@ -274,6 +287,7 @@
   $('#clear')?.addEventListener('click', () => {
     try {
       slugs.forEach(slug => localStorage.removeItem(key+slug));
+      root.dispatchEvent(new Event('dp:clear'));
       memory.clear();
       $('#copy-text').value = '';
       $('#copy-record').hidden = true;
