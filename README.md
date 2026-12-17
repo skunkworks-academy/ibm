@@ -38,11 +38,32 @@ Recheck the [processor map](https://www.ibm.com/support/pages/node/7282898),
 [VIOS support](https://www.ibm.com/support/pages/node/7240631) before refreshing
 the dated examples. The simulated decisions cannot determine live support.
 
-The public practice activities use fictional systems and have no server connection.
-Only a lab pass flag and best quiz score per lesson are stored locally. The
-checklist leaves identifying details for a controlled paper copy. The browser
-suite includes `tests/aix.cjs` for the ten routes, retries, path failures, practice
-export, scoped reset, storage errors and A4 pagination.
+The [3D and KornShell directory](https://ibm.skunkworksacademy.com/aix-power11/#workshops)
+links to eight optional exercises. Try [a single VIOS path failure](https://ibm.skunkworksacademy.com/aix-power11/paths/#workshop).
+The model follows each prompt. Learners can also compare its three states
+independently. `scripts/aix/workshops.py` provides the state descriptions and
+`aix-power11/prompts.mjs` defines accepted commands, replies and fictional output.
+The guided simulator recognises a small set of answers. It never runs shell
+code or sends input to a server. Restart clears the in-memory transcript and
+history. Browser storage holds the lab pass flag, best quiz score and a
+separate optional practice flag for each lesson. The course reset clears all
+three. The checklist leaves identifying details for a controlled paper copy.
+
+The player loads on approach to the exercise. Each lesson uses one WebGL2
+canvas with an orthographic camera (+Y up, +Z towards the viewer at zero
+rotation). Schematics and moving markers illustrate states and flows without
+representing physical dimensions, speeds or live telemetry. Drag horizontally
+or use the rotation and reset buttons. The renderer batches up to 1,024 shapes
+in one instanced draw with a 40 KiB instance buffer. It targets 30 fps, limits
+pixel ratio to 1.6 and the drawing buffer to 1,280 × 900. Animation pauses
+offscreen and starts paused with reduced motion. Without WebGL2, the same
+states and shell exercises remain available in text. Without JavaScript, all
+state descriptions remain readable.
+
+The browser suite includes `tests/aix.cjs` for the ten routes, retries, path
+failures, practice export, scoped reset, storage errors and A4 pagination.
+`tests/aix-workshop.cjs` checks all 34 steps, command history, hints, retries,
+separate completion, WebGL controls where available and forced text fallback.
 
 ## SKA-DP-101 public pilot
 

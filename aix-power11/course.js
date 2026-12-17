@@ -32,7 +32,17 @@
 
   if (!id) {
     const units = all('[data-unit]');
+    const activities = all('[data-activity]');
+    function practised(slug) {
+      try { return localStorage.getItem(key(slug) + ':workshop') === '1'; }
+      catch { unavailable(); return false; }
+    }
     function render() {
+      const completed = activities.filter(link => practised(link.dataset.activity));
+      for (const activity of activities) {
+        activity.querySelector('small').textContent = completed.includes(activity) ? 'Practised' : '→';
+      }
+      get('#workshop-count').textContent = completed.length + ' of ' + activities.length + ' prompt exercises completed';
       const results = units.map(link => read(link.dataset.unit));
       const count = results.filter(done).length;
       const next = results.findIndex(value => !done(value));
@@ -55,7 +65,10 @@
     window.addEventListener('storage', render);
     get('#clear').addEventListener('click', () => {
       try {
-        units.forEach(link => localStorage.removeItem(key(link.dataset.unit)));
+        units.forEach(link => {
+          localStorage.removeItem(key(link.dataset.unit));
+          localStorage.removeItem(key(link.dataset.unit) + ':workshop');
+        });
         notice.textContent = 'Practice results cleared from this browser.';
       } catch { unavailable(); }
       render();
@@ -67,7 +80,8 @@
       });
       const data = ['Skunkworks Academy / SKA-AIX-101', 'Deploy IBM AIX 7.3 on Power11',
         'Personal practice record · No verified grade or credit', new Date().toISOString(),
-        get('#total').textContent, '', ...rows].join('\n');
+        get('#total').textContent, '', ...rows, '', get('#workshop-count').textContent,
+        ...activities.filter(link => practised(link.dataset.activity)).map(link => link.href)].join('\n');
       get('#record').value = data;
       get('#copy').hidden = false;
       const url = URL.createObjectURL(new Blob([data], {type: 'text/plain;charset=utf-8'}));

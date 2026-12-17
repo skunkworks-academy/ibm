@@ -5,6 +5,7 @@ import json
 from ibm_site_contract import ACADEMY, ORIGIN
 from .checklist import checklist, grid
 from .lessons import LESSONS, REHEARSALS
+from .workshops import WORKSHOPS, directory, workshop
 
 ROOT = "/aix-power11/"
 CODE = "SKA-AIX-101"
@@ -83,7 +84,7 @@ def home():
     <p class="ibm-lead">A Johannesburg dispatch centre is moving to a new server. Can you keep orders flowing if a storage path fails? Build the partition, read the first boot logs and decide when to roll back.</p>
     <div class="ibm-actions">{link("Start lesson 01",ROOT+LESSONS[0].slug+"/",True,"resume")}{link("Deployment checklist",ROOT+"checklist/")}</div>
     <p class="meta">Intermediate &nbsp; / &nbsp; 4 hours &nbsp; / &nbsp; 8 browser labs</p>
-    <p class="meta"><a href="#lessons">All lessons</a> &nbsp; · &nbsp; <a href="#resources">IBM references</a></p></div>
+    <p class="meta"><a href="#lessons">All lessons</a> &nbsp; · &nbsp; <a href="#workshops">3D &amp; KornShell</a> &nbsp; · &nbsp; <a href="#resources">IBM references</a></p></div>
     {topology()}</section>
     <section class="split" id="lessons"><div class="copy">
     <p class="ibm-kicker">Course plan</p><h2>Your deployment</h2>
@@ -94,9 +95,10 @@ def home():
     <div class="ibm-actions"><button id="download" class="cds--btn cds--btn--tertiary">Save practice record ↓</button></div>
     <div id="copy" hidden><label for="record">If the download is blocked, copy this text.</label>
     <textarea rows="8" id="record" readonly></textarea></div>
-    <details><summary>Clear practice results</summary><p>Remove only this course’s scores from this browser.</p>
+    <details><summary>Clear practice results</summary><p>Remove this course’s scores and exercise completion flags from this browser.</p>
     <button id="clear" class="cds--btn cds--btn--tertiary">Confirm removal</button></details>
     </div><ol class="roadmap">{rows}</ol></section>
+    {directory(ROOT)}
     <section class="split" id="resources"><div class="copy"><p class="ibm-kicker">Before real work</p><h2>IBM references</h2>
     <p>Check the exact model, firmware and software levels on the change date. General Power11 topics may open on a different model. Select the correct machine type before following a hardware procedure.</p>
     <p>These Academy exercises run entirely in your browser. They require no Power hardware and provide no IBM certification, production authorisation or formal grade.</p>
@@ -138,9 +140,10 @@ def lesson(unit, number):
     onward = link(f"Next lesson {number+1:02}",ROOT+LESSONS[number].slug+"/",True) if number < len(LESSONS) else link("Review progress",ROOT+"#lessons",True)
     return f"""<section class="heading"><p class="ibm-kicker">{CODE} &nbsp; / &nbsp; Lesson {number:02} of 08 &nbsp; / &nbsp; {unit.minutes} min</p>
     <h1>{e(unit.title)}</h1><p class="ibm-lead">{e(unit.goal)}</p>
-    <nav class="jumps" aria-label="Lesson sections"><a href="#lab">Try the lab ↓</a><a href="#check">Knowledge check ↓</a>
+    <nav class="jumps" aria-label="Lesson sections"><a href="#workshop">3D &amp; KornShell ↓</a><a href="#lab">Try the lab ↓</a><a href="#check">Knowledge check ↓</a>
     <a href="#reading">IBM references ↓</a></nav>
     <p class="meta" id="best" role="status"></p><p class="meta" id="save-state" role="status"></p></section>
+    {workshop(unit.slug)}
     <section class="split"><div><p class="ibm-kicker">01 / Briefing</p><h2>Operator notes</h2></div>
     <div class="copy">{notes}</div></section>
     <section id="lab" class="split"><div class="copy"><p class="ibm-kicker">02 / Simulation</p><h2>Make your decision</h2>
@@ -159,6 +162,7 @@ def lesson(unit, number):
 
 
 def build_aix(folder):
+    assert list(WORKSHOPS) == [u.slug for u in LESSONS]
     assert len(set(u.slug for u in LESSONS)) == len(LESSONS) == 8
     assert sum(u.minutes for u in LESSONS) == 240
     pages = [("", TITLE, "Plan, install and verify AIX on an IBM Power S1122 using eight interactive labs and a printable deployment and recovery checklist.", home())]
@@ -178,6 +182,9 @@ def build_aix(folder):
                 "provider":{"@type":"Organization", "name":"Skunkworks Academy", "url":ACADEMY+"/"}}
         if not slug:
             meta.update(courseCode=CODE, timeRequired="PT4H", educationalLevel="Intermediate")
+        assets = f'<link rel="stylesheet" href="{ROOT}workshop.css">' if slug != "checklist" else ""
+        if slug in WORKSHOPS:
+            assets += f'<script type="module" src="{ROOT}workshop.mjs"></script>'
         (dest/"index.html").write_text(f"""<!doctype html>
 <html lang="en-ZA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)} | {CODE} | Skunkworks Academy</title><meta name="description" content="{e(desc)}">
@@ -186,6 +193,7 @@ def build_aix(folder):
 <meta property="og:url" content="{url}"><meta property="og:type" content="website">
 <link rel="icon" href="{ACADEMY}/images/favicon-search.png">
 <link rel="stylesheet" href="{ROOT}course.css"><script defer src="{ROOT}course.js"></script>
+{assets}
 <script type="application/ld+json">{json.dumps(meta)}</script></head>
 <body data-ad-inventory="ineligible"><a href="#ibm-learning" class="ibm-skip">Skip to course</a>
 <main id="ibm-learning" class="aix" data-lesson="{slug}" tabindex="-1"><div class="ibm-wrap">
