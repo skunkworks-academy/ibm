@@ -1,4 +1,4 @@
 ZBSEC1 Pages workflow status
-Source workflow SHA: 74a362d9dd1cfd75f4596b133dec3dfdeb906734
+Source workflow SHA: 8df5edf4beba00cd46dbaf9ff59ca83e27eb72fd
 Build result: success
 Deploy result: success
