@@ -94,6 +94,12 @@ On 17 December 2026 the Academy approved explicit, course-only opt-in for the ex
 GA4 stream `G-NWBW8HWEDR`. The purpose is to measure course discovery, identify difficult
 lessons and improve practice activities. This does not enable analytics elsewhere.
 
+The only loader is [Google Tag Manager](https://tagmanager.google.com/) container
+`GTM-N9K723H8`. After consent, the course supplies its GA4 destination on the frame's
+`dataLayer`. Keep the configuration in one place. Adding a separate GA4 configuration,
+automatic page view or forwarding tag in GTM could duplicate these events. Review
+container changes against this course's event and consent boundaries before publishing.
+
 **Read the reports**
 
 1. Open [Google Analytics](https://analytics.google.com/analytics/web/) with Academy reporting access.

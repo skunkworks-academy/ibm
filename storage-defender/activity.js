@@ -10,6 +10,7 @@
   if (window.top !== window || location.origin !== origin || location.pathname !== path ||
       !['','record','aws','connectivity',...lessons].includes(slug)) return;
 
+  const container = 'GTM-N9K723H8';
   const stream = 'G-NWBW8HWEDR';
   const key = 'ska:dp101:analytics:v1';
   const lifetime = 90 * 86400000;
@@ -71,10 +72,12 @@
     if (context.location.href !== origin + base + 'activity-frame.htm') { stop(); return; }
     context.SkunkworksAnalyticsConsent = true;
     context.dataLayer = queue;
+    context.gtag = gtag;
     const script = context.document.createElement('script');
     script.async = true;
     script.referrerPolicy = 'no-referrer';
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + stream;
+    // GTM loads the destination from the queued config. Never add a second gtag.js loader.
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=' + container;
     script.onerror = () => {
       if (target !== frame) return;
       stop(false);
@@ -97,6 +100,7 @@
     gtag('consent', 'default', {
       analytics_storage:'granted', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'
     });
+    queue.push({'gtm.start': Date.now(), event:'gtm.js'});
     gtag('js', new Date());
     let referrer = '';
     try {

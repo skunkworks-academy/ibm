@@ -16,7 +16,7 @@ module.exports = async function testActivity(browser, site) {
     context.on('page', page => page.on('pageerror', e => errors.push(e.message)));
     await context.route('**/*', r => {
       const url = new URL(r.request().url());
-      if (url.href === 'https://www.googletagmanager.com/gtag/js?id=' + stream) {
+      if (url.href === 'https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8') {
         tags++;
         return r.fulfill({contentType:'application/javascript', body:
           'document.cookie = "skadp101_ga=sample; Path=/storage-defender/; Secure";'});
@@ -28,7 +28,8 @@ module.exports = async function testActivity(browser, site) {
     });
     const page = await context.newPage();
     const queue = () => page.evaluate(() =>
-      [...document.querySelector('iframe[title="Course analytics"]').contentWindow.dataLayer].map(item=>[...item]));
+      [...document.querySelector('iframe[title="Course analytics"]').contentWindow.dataLayer].map(item=>
+        item.event ? [item.event] : [...item]));
     const events = async () => (await queue()).filter(a=>a[0]==='event').map(a=>a[1]);
     const ready = () => page.waitForFunction(()=>document.cookie.includes('skadp101_ga=sample') &&
       document.querySelector('iframe[title="Course analytics"]')?.contentWindow.dataLayer?.length);
@@ -45,6 +46,8 @@ module.exports = async function testActivity(browser, site) {
       await page.click('#dp-privacy summary');
       await page.locator('#dp-allow').press('Enter');
       await ready();
+      assert.equal(tags,1);
+      assert.deepEqual((await queue()).slice(0,4).map(item=>item[0]),['consent','gtm.js','js','config']);
       assert.deepEqual(await events(),['page_view']);
       const config = (await queue()).find(a=>a[0]==='config');
       assert.equal(config[1],stream);
@@ -122,6 +125,12 @@ module.exports = async function testActivity(browser, site) {
       await page.addInitScript(()=>Object.defineProperty(navigator,'globalPrivacyControl',{value:true}));
       await page.reload();
       assert.equal(await page.isVisible('#dp-allow'),false);
+      assert.equal(tags,previous);
+      const blocked = await context.newPage();
+      await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked');}}));
+      await blocked.goto(hub+'network/');
+      assert.equal(await blocked.isVisible('#dp-allow'),false);
+      assert.equal(await blocked.locator('iframe[title="Course analytics"]').count(),0);
       assert.equal(tags,previous);
       assert.deepEqual(errors,[]);
     } finally { await context.close(); }
