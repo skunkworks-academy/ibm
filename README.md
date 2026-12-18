@@ -120,9 +120,13 @@ The only loader is [Google Tag Manager](https://tagmanager.google.com/) containe
 `dataLayer`. Keep the configuration in one place. Adding a separate GA4 configuration,
 automatic page view or forwarding tag in GTM could duplicate these events. Review
 container changes against this course's event and consent boundaries before publishing.
-The frame separates automatic measurement listeners from lesson forms. It is same-origin,
-so treat GTM publishing rights as site code access. Keep custom HTML, user data lookups
-and advertising tags out of this container. The frame restricts script and network origins.
+The frame uses an opaque origin (`sandbox="allow-scripts"`, never `allow-same-origin`).
+The browser denies GTM access to the parent DOM, cookies and Web Storage. The frame's
+CSP permits its hashed bootstrap and the existing tag host; the parent transfers a
+single MessageChannel port and sends only preconstructed analytics commands after a
+fresh consent check when the tag reports ready. Keep custom HTML, user data lookups,
+automatic forwarding and advertising tags out of the container. The CSP also restricts
+network destinations; it is not a guarantee of the behaviour of future tag changes.
 
 **Read the reports**
 
@@ -152,6 +156,13 @@ Each course event carries fixed `course_id` and `course_page` labels. Names, ema
 addresses, user IDs, answers, individual scores, lab values, receipt text, query strings
 and fragments are excluded. The tag runs in an empty frame with a canonical page URL
 and selected referring origins only. Advertising consent and Google signals are disabled.
+Because opaque origins cannot use first-party cookies, the course itself supplies a
+random, course-scoped GA4 browser client ID (not a learner or account ID) from a
+`skadp101_client` cookie on the trusted parent. It expires no later than the current
+opt-in; withdrawing removes it and any legacy course analytics cookies. The tag no
+longer has access to its usual session cookies, so session attribution and returning
+browser continuity across the migration may differ. Validate the live tag in an
+intercepted prepublication test before enabling the change.
 GA4 can still process browser identifiers, device and network information. Counts describe
 consenting browsers and may undercount people who decline, block tags or use the offline
 edition. Reopening saved work does not generate completions. Clearing local results allows
@@ -163,16 +174,26 @@ Browsers without Web Locks use a best-effort marker. No prior activity is upload
 Course analytics defaults to off. The explicit preference and course-scoped analytics
 cookies expire within 90 days. Expired choices are discarded when checked. Use
 **Course analytics → Turn off analytics** on any page to stop collection across open
-course tabs and remove the course analytics cookies. This leaves local learning progress
+course tabs, close analytics message channels, and remove the course analytics cookies. This leaves local learning progress
 intact. Global Privacy Control, blocked preference storage and explicit host denial
-prevent activation. Withdrawal is prospective. Historical reporting follows the existing
+prevent activation. Withdrawal is prospective; commands not yet handed to the frame
+are discarded, while already handed-off or in-flight requests cannot be recalled.
+Historical reporting follows the existing
 [GA4 property's retention settings](https://support.google.com/analytics/answer/7667196).
 The browser expiry does not set server retention. Property administrators can verify
 the configured period in Admin under Data retention.
 
 The release gate runs `tests/defender-activity.cjs` with intercepted requests in four
-locales. It verifies consent, event scope, retry and completion behaviour, withdrawal
-and expiry without contributing test traffic. See the [Academy analytics decision](https://github.com/skunkworks-academy/www/blob/main/docs/decisions/analytics-privacy.md).
+locales. It verifies sandbox-enforced access denial, consent, event scope, retry and
+completion behaviour, withdrawal and expiry. An adversarial tag stub attempts to read
+learner state, and synthetic collection requests are intercepted without contributing
+test traffic. The bridge protocol and CSP hash can also be tested independently with
+`node tests/defender-activity-bridge.cjs`. These checks do not prove compatibility
+with Google's live container. The release gate therefore also runs
+`tests/defender-activity-live-tag.cjs`: only approved GTM/GA4 script downloads
+are requested; all collection requests are intercepted, and destination, event
+payload, stable client ID and withdrawal are checked without sending test hits.
+See the [Academy analytics decision](https://github.com/skunkworks-academy/www/blob/main/docs/decisions/analytics-privacy.md).
 
 ## Site architecture
 

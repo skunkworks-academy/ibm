@@ -8,20 +8,55 @@ module.exports = async function testActivity(browser, site) {
   const hub = 'https://ibm.skunkworksacademy.com/storage-defender/';
   const stream = 'G-NWBW8HWEDR';
   const key = 'ska:dp101:analytics:v1';
+  require('./defender-activity-bridge.cjs')(path.join(site,'storage-defender'));
   for (const locale of ['en-ZA','en-GB','de-DE','en-US']) {
     const context = await browser.newContext({locale, serviceWorkers:'block', viewport:{width:390,height:900}});
     context.setDefaultTimeout(10000);
     let tags = 0, frames = 0;
+    const deliveries = [];
     let delayTag;
     const errors = [];
     context.on('page', page => page.on('pageerror', e => errors.push(e.message)));
     await context.route('**/*', async r => {
       const url = new URL(r.request().url());
       if (url.href === 'https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8') {
-        tags++;
+        const tagIndex = ++tags;
         if (delayTag) await delayTag;
         return r.fulfill({contentType:'application/javascript', body:
-          'document.cookie = "skadp101_ga=sample; Path=/storage-defender/; Secure";'});
+          `// Execute with the exact privileges of a real third-party tag.
+          const probes = {
+            parentDOM: () => parent.document.querySelector('input').value,
+            parentStorage: () => parent.localStorage.getItem('ska:dp101:v1:network'),
+            parentCookie: () => parent.document.cookie,
+            parentLocation: () => parent.location.href,
+            localStorage: () => localStorage.getItem('ska:dp101:v1:network'),
+            sessionStorage: () => sessionStorage.length,
+            cookie: () => document.cookie,
+            writeCookie: () => { document.cookie = 'skadp101_ga=unsafe'; }
+          };
+          window.isolation = Object.fromEntries(Object.entries(probes).map(([k,probe]) => {
+            try { probe(); return [k,'accessible']; } catch (e) { return [k,e.name]; }
+          }));
+          window.isolation.frameElement = frameElement === null;
+          window.isolation.origin = self.origin;
+          // A synthetic collector exercises actual cross-frame delivery, not Google's tag.
+          const push = dataLayer.push.bind(dataLayer);
+          dataLayer.push = function (...items) {
+            for (const item of items) {
+              if (item[0] !== 'event') continue;
+              const url = new URL('https://www.google-analytics.com/g/collect');
+              url.searchParams.set('test_tag',String(${tagIndex}));
+              url.searchParams.set('tid',item[2].send_to);
+              url.searchParams.set('en',item[1]);
+              url.searchParams.set('params',JSON.stringify(item[2]));
+              fetch(url,{mode:'no-cors'}).catch(()=>{});
+            }
+            return push(...items);
+          };`});
+      }
+      if (url.origin === 'https://www.google-analytics.com' && url.pathname === '/g/collect') {
+        deliveries.push(Object.fromEntries(url.searchParams));
+        return r.fulfill({status:204});
       }
       if (!url.href.startsWith(hub) || !/^\/storage-defender\/[a-z0-9/.-]*$/.test(url.pathname)) return r.abort();
       if (url.pathname.endsWith('activity-frame.htm')) frames++;
@@ -29,28 +64,64 @@ module.exports = async function testActivity(browser, site) {
       return r.fulfill({path:file});
     });
     const page = await context.newPage();
-    const queue = () => page.evaluate(() =>
-      [...document.querySelector('iframe[title="Course analytics"]').contentWindow.dataLayer].map(item=>
-        item.event ? [item.event] : [...item]));
-    const events = async () => (await queue()).filter(a=>a[0]==='event').map(a=>a[1]);
-    const ready = () => page.waitForFunction(()=>document.cookie.includes('skadp101_ga=sample') &&
-      document.querySelector('iframe[title="Course analytics"]')?.contentWindow.dataLayer?.length);
+    // Playwright evaluates in the child context. The parent page cannot inspect it.
+    const frame = async (tab = page) => {
+      const element = await tab.waitForSelector('iframe[title="Course analytics"]',{state:'attached'});
+      return element.contentFrame();
+    };
+    const queue = async (tab = page) => (await frame(tab)).evaluate(() =>
+      [...(window.dataLayer || [])].map(item => item.event ? [item.event] : [...item]));
+    const events = async (tab = page) => (await queue(tab)).filter(a=>a[0]==='event').map(a=>a[1]);
+    const ready = async (tab = page) => (await frame(tab)).waitForFunction(() =>
+      window.dataLayer?.some(item=>item[1]==='page_view'));
+    const expectEvents = async (expected, tab = page) => {
+      await (await frame(tab)).waitForFunction(expected =>
+        window.dataLayer?.filter(item=>item[0]==='event').length >= expected.length,expected);
+      assert.deepEqual(await events(tab),expected);
+    };
+    const checkIsolation = async () => {
+      assert.equal(await page.locator('iframe[title="Course analytics"]').getAttribute('sandbox'),'allow-scripts');
+      assert.equal(await page.evaluate(() => {
+        try { return document.querySelector('iframe[title="Course analytics"]').contentWindow.document ? 'accessible' : 'empty'; }
+        catch (e) { return e.name; }
+      }),'SecurityError');
+      const result = await (await frame()).evaluate(()=>window.isolation);
+      for (const name of ['parentDOM','parentStorage','parentCookie','parentLocation',
+        'localStorage','sessionStorage','cookie','writeCookie']) assert.equal(result[name],'SecurityError',name);
+      assert.equal(result.frameElement,true);
+      assert.equal(result.origin,'null');
+    };
     try {
+      // A direct visit must not load the collector, even though the file is public.
+      await page.goto(hub+'activity-frame.htm');
+      assert.equal(tags,0);
       await page.goto(hub+'?utm_source=PRIVATE_SOURCE#PRIVATE_FRAGMENT');
+      const initialFrames = frames;
+      await page.evaluate(() => {
+        localStorage.setItem('ska:dp101:v1:network',JSON.stringify({best:0,receipt:'PRIVATE_RECEIPT'}));
+        document.cookie = 'learner=PRIVATE_COOKIE; Path=/storage-defender/; Secure';
+      });
       assert.ok(await page.isVisible('#dp-allow'));
       assert.equal(await page.evaluate(k=>localStorage.getItem(k),key), null);
-      assert.equal(frames,0);
+      assert.equal(frames,initialFrames);
       await page.click('#dp-deny');
       await page.reload();
       await page.click('[data-label="D1"]');
       assert.equal(tags,0);
-      assert.equal(frames,0);
+      assert.equal(frames,initialFrames);
+      await page.evaluate(() => {
+        const sentinel = document.createElement('input');
+        sentinel.type = 'hidden';
+        sentinel.value = 'PRIVATE_INPUT';
+        document.body.prepend(sentinel);
+      });
       await page.click('#dp-privacy summary');
       await page.locator('#dp-allow').press('Enter');
       await ready();
       assert.equal(tags,1);
+      await checkIsolation();
       assert.deepEqual((await queue()).slice(0,4).map(item=>item[0]),['consent','gtm.js','js','config']);
-      assert.deepEqual(await events(),['page_view']);
+      await expectEvents(['page_view']);
       const config = (await queue()).find(a=>a[0]==='config');
       assert.ok((await queue()).filter(row=>row[0]==='event').every(row=>row[2].send_to===stream));
       assert.equal(config[1],stream);
@@ -59,11 +130,15 @@ module.exports = async function testActivity(browser, site) {
       assert.equal(config[2].allow_google_signals,false);
       assert.equal(config[2].cookie_domain,'none');
       assert.equal(config[2].cookie_path,'/storage-defender/');
+      const client = config[2].client_id;
+      assert.match(client,/^\d+\.\d+$/);
+      assert.ok((await context.cookies()).some(c=>c.name==='skadp101_client' && c.value===client &&
+        c.path==='/storage-defender/' && c.secure && c.sameSite==='Lax' && c.expires<=Date.now()/1000+90*86400));
       assert.ok(config[2].cookie_expires<=90*86400);
       assert.equal((await queue())[0][2].ad_storage,'denied');
       await page.click('[data-label="D2"]');
       await page.click('[data-label="D3"]');
-      assert.deepEqual(await events(),['page_view','dp101_fragments_used']);
+      await expectEvents(['page_view','dp101_fragments_used']);
       assert.ok(!JSON.stringify(await queue()).includes('PRIVATE_'));
       if (locale === 'en-ZA') {
         await page.evaluate(() => {
@@ -73,7 +148,9 @@ module.exports = async function testActivity(browser, site) {
         });
         await page.goto(hub+'capacity/',{referer:'https://www.skunkworksacademy.com/PRIVATE_REFERRER'});
         await ready();
-        assert.deepEqual(await events(),['page_view','dp101_lesson_view']);
+        await checkIsolation();
+        assert.equal((await queue()).find(a=>a[0]==='config')[2].client_id,client);
+        await expectEvents(['page_view','dp101_lesson_view']);
         for (const [i,n] of [1,2,0].entries()) await page.check('#quiz [name=q'+(i+1)+'][value="'+n+'"]');
         await page.click('#quiz button');
         await page.fill('#days','16');
@@ -83,8 +160,7 @@ module.exports = async function testActivity(browser, site) {
         await page.fill('#days','15');
         await page.click('#sim button');
         await page.click('#quiz button');
-        await page.waitForFunction(()=>document.querySelector('iframe[title="Course analytics"]').contentWindow.dataLayer
-          .some(item=>item[1]==='dp101_course_complete'));
+        await (await frame()).waitForFunction(()=>window.dataLayer.some(item=>item[1]==='dp101_course_complete'));
         const recorded = await events();
         for (const name of ['lab_pass','lesson_complete','course_complete']) {
           assert.equal(recorded.filter(k=>k==='dp101_'+name).length,1,name);
@@ -95,20 +171,23 @@ module.exports = async function testActivity(browser, site) {
         // Reproduce concurrent observations of the same transition behind one lock.
         const peer = await context.newPage();
         await peer.goto(hub+'upgrade/');
-        await peer.waitForFunction(()=>document.querySelector('iframe[title="Course analytics"]')?.contentWindow.dataLayer?.length);
+        await ready(peer);
         await peer.evaluate(k=>localStorage.removeItem(k+':complete'),key);
-        const simultaneous = await Promise.all([page,peer].map(tab=>tab.evaluate(async k=>{
+        await Promise.all([page,peer].map(tab=>tab.evaluate(async k=>{
           document.querySelector('main').dispatchEvent(new Event('dp:course_complete'));
           await navigator.locks.request(k+':complete',()=>{});
-          return document.querySelector('iframe[title="Course analytics"]').contentWindow.dataLayer
-            .filter(item=>item[1]==='dp101_course_complete').length;
         },key)));
+        // Wait for asynchronous channel delivery in whichever tab won the lock.
+        await Promise.race([page,peer].map(async tab => (await frame(tab)).waitForFunction(
+          n=>window.dataLayer.filter(item=>item[1]==='dp101_course_complete').length===n,tab===page?2:1)));
+        const simultaneous = await Promise.all([page,peer].map(async tab =>
+          (await events(tab)).filter(e=>e==='dp101_course_complete').length));
         assert.equal(simultaneous[0]+simultaneous[1],2); // Original completion plus one new transition.
         await peer.close();
         assert.ok(!JSON.stringify(await queue()).includes('PRIVATE_'));
         await page.reload();
         await ready();
-        assert.deepEqual(await events(),['page_view','dp101_lesson_view']);
+        await expectEvents(['page_view','dp101_lesson_view']);
         await page.goto(hub+'connectivity/');
         await ready();
         await page.selectOption('#ticket','isolated');
@@ -116,20 +195,31 @@ module.exports = async function testActivity(browser, site) {
         await page.selectOption('#cause','isolated');
         await page.selectOption('#remedy','isolated');
         await page.click('#decision button');
-        assert.deepEqual(await events(),['page_view','dp101_trace_open','dp101_incident_attempt','dp101_incident_documented']);
+        await expectEvents(['page_view','dp101_trace_open','dp101_incident_attempt','dp101_incident_documented']);
         assert.doesNotMatch(JSON.stringify(await queue()), /10\.0\.1\.3|isolated|LAB-08/);
         await page.goto(hub+'aws/');
         await ready();
         const incident = page.locator('.aws-case').first();
         await incident.locator('input').nth(1).check();
         await incident.locator('button').click();
-        assert.deepEqual(await events(),['page_view','dp101_incident_attempt','dp101_incident_resolved']);
+        await expectEvents(['page_view','dp101_incident_attempt','dp101_incident_resolved']);
         await page.goto(hub+'record/');
         await page.locator('details:has(#clear) summary').click();
         await page.click('#clear');
         assert.equal(await page.evaluate(k=>localStorage.getItem(k+':complete'),key),null);
       }
 
+      // Intercepted network traffic is synthetic and never sent to the live property.
+      await page.waitForTimeout(100);
+      assert.ok(deliveries.length>0);
+      assert.ok(deliveries.every(d=>d.tid===stream && d.params && !/PRIVATE_|receipt|isolated|LAB-08/.test(d.params)));
+      assert.ok(deliveries.some(d=>d.en==='page_view' && JSON.parse(d.params).course_id==='SKA-DP-101'));
+      assert.ok(deliveries.some(d=>d.en==='dp101_fragments_used'));
+      const progressBefore = await page.evaluate(() => {
+        const progress = JSON.stringify({best:3,receipt:'PRIVATE_RECEIPT'});
+        localStorage.setItem('ska:dp101:v1:network',progress);
+        return progress;
+      });
       const other = await context.newPage();
       await other.goto(hub+'operations/');
       await other.waitForSelector('iframe[title="Course analytics"]',{state:'attached'});
@@ -137,6 +227,8 @@ module.exports = async function testActivity(browser, site) {
       await other.click('#dp-deny');
       await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
       assert.equal((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).length,0);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ska:dp101:v1:network')),progressBefore);
+      assert.ok((await context.cookies()).some(c=>c.name==='learner' && c.value==='PRIVATE_COOKIE'));
       await other.close();
       // Hold the tag response and change the preference without delivering a storage event.
       let release;
@@ -145,11 +237,16 @@ module.exports = async function testActivity(browser, site) {
       const waiting = page.waitForRequest('https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8');
       await page.click('#dp-allow');
       await waiting;
+      const pendingTag = tags;
+      assert.deepEqual(await queue(),[]);
+      // A spoofed window-level response cannot release the queued events.
+      await page.evaluate(()=>window.postMessage('tag-ready','*'));
       assert.deepEqual(await queue(),[]);
       await page.evaluate(k=>localStorage.removeItem(k),key);
       release();
       await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
       assert.equal((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).length,0);
+      assert.ok(!deliveries.some(d=>Number(d.test_tag)===pendingTag));
       const previous = tags;
       await page.reload();
       assert.equal(tags,previous);
@@ -170,5 +267,6 @@ module.exports = async function testActivity(browser, site) {
       assert.deepEqual(errors,[]);
     } finally { await context.close(); }
   }
-  console.log('PASS DP-101 consent defaults, withdrawal, expiry, GPC, completion deduplication and event minimisation');
+  await require('./defender-activity-live-tag.cjs')(browser,site);
+  console.log('PASS DP-101 consent defaults, withdrawal, expiry, GPC, completion deduplication, opaque-origin isolation and event minimisation');
 };
