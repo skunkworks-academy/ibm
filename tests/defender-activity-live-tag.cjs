@@ -9,6 +9,7 @@ const path = require('node:path');
 module.exports = async function testLiveTag(browser, site) {
   const origin = 'https://ibm.skunkworksacademy.com';
   const hub = origin + '/storage-defender/';
+  const collector = 'https://skunkworks-dp101-analytics.vercel.app';
   const tagOrigin = 'https://www.googletagmanager.com';
   const container = 'GTM-N9K723H8';
   const stream = 'G-NWBW8HWEDR';
@@ -18,12 +19,21 @@ module.exports = async function testLiveTag(browser, site) {
   const scriptReads = [], scriptErrors = [], hits = [], unexpected = [];
   let withdrawn = false;
   const page = await context.newPage();
+  const runtimeErrors = [], failedRequests = [];
+  page.on('pageerror', error=>runtimeErrors.push(error.message.slice(0,200).replace(/PRIVATE_\w+/g,'[sentinel]')));
+  page.on('requestfailed', req=>{
+    const url = new URL(req.url());
+    if (url.hostname.includes('google-analytics') || url.hostname.includes('googletagmanager')) failedRequests.push(url.hostname+url.pathname+': '+req.failure()?.errorText);
+  });
   // Do not expose arbitrary request payloads in CI logs.
   const isAnalyticsHost = hostname => /(^|\.)(google-analytics\.com|analytics\.google\.com|googletagmanager\.com)$/.test(hostname);
   const isCollector = url => url.protocol === 'https:' && isAnalyticsHost(url.hostname) && ['/g/collect','/collect'].includes(url.pathname);
   await context.route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.origin === collector && ['/storage-defender/activity-frame.htm','/storage-defender/activity-clear.htm'].includes(url.pathname)) {
+      return route.fulfill({path:path.join(site,url.pathname),headers:{'content-security-policy':'frame-ancestors https://ibm.skunkworksacademy.com','referrer-policy':'no-referrer'}});
+    }
     if (url.origin === origin && url.pathname.startsWith('/storage-defender/') &&
         /^\/storage-defender\/[a-z0-9/.-]*$/.test(url.pathname) &&
         !url.pathname.split('/').includes('..')) {
@@ -81,7 +91,8 @@ module.exports = async function testLiveTag(browser, site) {
     }
     throw new Error('Real-tag delivery missing: '+name+' / '+coursePage+
       '; scripts='+JSON.stringify(scriptReads)+'; errors='+JSON.stringify(scriptErrors)+
-      '; observed events='+JSON.stringify(hits.map(h=>h.params.get('en'))));
+      '; observed events='+JSON.stringify(hits.map(h=>h.params.get('en')))+
+      '; other destinations='+JSON.stringify(unexpected)+'; runtime='+JSON.stringify(runtimeErrors)+'; failed requests='+JSON.stringify(failedRequests));
   }
   try {
     await page.goto(hub+'?utm_source=PRIVATE_QUERY#PRIVATE_FRAGMENT',{referer:'https://www.skunkworksacademy.com/PRIVATE_REFERRER'});
@@ -112,6 +123,7 @@ module.exports = async function testLiveTag(browser, site) {
     await page.click('#dp-deny');
     withdrawn = true;
     await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
+    await page.waitForSelector('iframe[title="Clear course analytics"]',{state:'detached'});
     await page.evaluate(()=>document.querySelector('#ibm-learning.dp').dispatchEvent(new Event('dp:quiz_attempt')));
     await page.waitForTimeout(1000);
     assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).allowed,key),false);

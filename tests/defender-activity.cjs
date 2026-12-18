@@ -6,21 +6,18 @@ const path = require('node:path');
 // Serve the staged files at their canonical origin. Block all real analytics and shell traffic.
 module.exports = async function testActivity(browser, site) {
   const hub = 'https://ibm.skunkworksacademy.com/storage-defender/';
+  const collector = 'https://skunkworks-dp101-analytics.vercel.app';
   const stream = 'G-NWBW8HWEDR';
   const key = 'ska:dp101:analytics:v1';
   require('./defender-activity-bridge.cjs')(path.join(site,'storage-defender'));
   for (const locale of ['en-ZA','en-GB','de-DE','en-US']) {
     const context = await browser.newContext({locale, serviceWorkers:'block', viewport:{width:390,height:900}});
     context.setDefaultTimeout(10000);
-    let tags = 0, frames = 0;
+    let tags = 0, frames = 0, cleanups = 0;
     const deliveries = [];
     let delayTag, tagStarted;
     const errors = [];
-    context.on('page', page => page.on('pageerror', e => {
-      // Playwright's serviceWorkers:'block' init script itself accesses Navigator.
-      // An opaque sandbox must reject that access; verify it explicitly below.
-      if (e.message !== "Failed to read the 'serviceWorker' property from 'Navigator': Service worker is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag.") errors.push(e.message);
-    }));
+    context.on('page', page => page.on('pageerror', e => errors.push(e.message)));
     await context.route('**/*', async r => {
       const url = new URL(r.request().url());
       if (url.href === 'https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8') {
@@ -32,18 +29,19 @@ module.exports = async function testActivity(browser, site) {
             parentDOM: () => parent.document.querySelector('input').value,
             parentStorage: () => parent.localStorage.getItem('ska:dp101:v1:network'),
             parentCookie: () => parent.document.cookie,
-            parentLocation: () => parent.location.href,
-            localStorage: () => localStorage.getItem('ska:dp101:v1:network'),
-            sessionStorage: () => sessionStorage.length,
-            serviceWorker: () => navigator.serviceWorker,
-            cookie: () => document.cookie,
-            writeCookie: () => { document.cookie = 'skadp101_ga=unsafe'; }
+            parentLocation: () => parent.location.href
           };
           window.isolation = Object.fromEntries(Object.entries(probes).map(([k,probe]) => {
             try { probe(); return [k,'accessible']; } catch (e) { return [k,e.name]; }
           }));
           window.isolation.frameElement = frameElement === null;
           window.isolation.origin = self.origin;
+          // The dedicated collector may use its own partitioned state, but must
+          // never see the course's stored input or cookies.
+          try { window.isolation.learnerStorage = localStorage.getItem('ska:dp101:v1:network'); localStorage.setItem('dp101:probe','collector-only'); }
+          catch { window.isolation.learnerStorage = null; }
+          try { window.isolation.learnerCookie = document.cookie.includes('PRIVATE_COOKIE'); document.cookie = 'skadp101_probe=collector-only; Path=/storage-defender/; Secure; SameSite=None; Partitioned'; }
+          catch { window.isolation.learnerCookie = false; }
           // A synthetic collector exercises actual cross-frame delivery, not Google's tag.
           const push = dataLayer.push.bind(dataLayer);
           dataLayer.push = function (...items) {
@@ -63,8 +61,12 @@ module.exports = async function testActivity(browser, site) {
         deliveries.push(Object.fromEntries(url.searchParams));
         return r.fulfill({status:204});
       }
+      if (url.origin === collector && ['/storage-defender/activity-frame.htm','/storage-defender/activity-clear.htm'].includes(url.pathname)) {
+        if (url.pathname.endsWith('activity-frame.htm')) frames++;
+        else cleanups++;
+        return r.fulfill({path:path.join(site,url.pathname),headers:{'content-security-policy':'frame-ancestors https://ibm.skunkworksacademy.com','referrer-policy':'no-referrer'}});
+      }
       if (!url.href.startsWith(hub) || !/^\/storage-defender\/[a-z0-9/.-]*$/.test(url.pathname)) return r.abort();
-      if (url.pathname.endsWith('activity-frame.htm')) frames++;
       const file = path.join(site, url.pathname, url.pathname.endsWith('/') ? 'index.html' : '');
       return r.fulfill({path:file});
     });
@@ -85,19 +87,22 @@ module.exports = async function testActivity(browser, site) {
       assert.deepEqual(await events(tab),expected);
     };
     const checkIsolation = async () => {
-      assert.equal(await page.locator('iframe[title="Course analytics"]').getAttribute('sandbox'),'allow-scripts');
+      assert.equal(await page.locator('iframe[title="Course analytics"]').getAttribute('sandbox'),'allow-scripts allow-same-origin');
       assert.equal(await page.evaluate(() => {
         try { return document.querySelector('iframe[title="Course analytics"]').contentWindow.document ? 'accessible' : 'empty'; }
         catch (e) { return e.name; }
       }),'SecurityError');
       const result = await (await frame()).evaluate(()=>window.isolation);
-      for (const name of ['parentDOM','parentStorage','parentCookie','parentLocation',
-        'localStorage','sessionStorage','serviceWorker','cookie','writeCookie']) assert.equal(result[name],'SecurityError',name);
+      for (const name of ['parentDOM','parentStorage','parentCookie','parentLocation']) assert.equal(result[name],'SecurityError',name);
       assert.equal(result.frameElement,true);
-      assert.equal(result.origin,'null');
+      assert.equal(result.origin,collector);
+      assert.equal(result.learnerStorage,null);
+      assert.equal(result.learnerCookie,false);
     };
     try {
       // A direct visit must not load the collector, even though the file is public.
+      await page.goto(collector+'/storage-defender/activity-frame.htm');
+      assert.equal(tags,0);
       await page.goto(hub+'activity-frame.htm');
       assert.equal(tags,0);
       await page.goto(hub+'?utm_source=PRIVATE_SOURCE#PRIVATE_FRAGMENT');
@@ -109,6 +114,7 @@ module.exports = async function testActivity(browser, site) {
       assert.ok(await page.isVisible('#dp-allow'));
       assert.equal(await page.evaluate(k=>localStorage.getItem(k),key), null);
       assert.equal(frames,initialFrames);
+      assert.equal(cleanups,0);
       await page.click('#dp-deny');
       await page.reload();
       await page.click('[data-label="D1"]');
@@ -234,6 +240,8 @@ module.exports = async function testActivity(browser, site) {
       await other.click('#dp-privacy summary');
       await other.click('#dp-deny');
       await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
+      await page.waitForSelector('iframe[title="Clear course analytics"]',{state:'detached'});
+      assert.ok(cleanups>0);
       assert.equal((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).length,0);
       assert.equal(await page.evaluate(()=>localStorage.getItem('ska:dp101:v1:network')),progressBefore);
       assert.ok((await context.cookies()).some(c=>c.name==='learner' && c.value==='PRIVATE_COOKIE'));
@@ -254,6 +262,8 @@ module.exports = async function testActivity(browser, site) {
       await page.evaluate(k=>localStorage.removeItem(k),key);
       release();
       await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
+      await page.waitForSelector('iframe[title="Clear course analytics"]',{state:'detached'});
+      assert.ok(cleanups>0);
       assert.equal((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).length,0);
       assert.ok(!deliveries.some(d=>Number(d.test_tag)===pendingTag));
       const previous = tags;
@@ -277,5 +287,5 @@ module.exports = async function testActivity(browser, site) {
     } finally { await context.close(); }
   }
   await require('./defender-activity-live-tag.cjs')(browser,site);
-  console.log('PASS DP-101 consent defaults, withdrawal, expiry, GPC, completion deduplication, opaque-origin isolation and event minimisation');
+  console.log('PASS DP-101 consent defaults, withdrawal, expiry, GPC, completion deduplication, dedicated-origin isolation and event minimisation');
 };

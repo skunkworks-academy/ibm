@@ -120,8 +120,14 @@ The only loader is [Google Tag Manager](https://tagmanager.google.com/) containe
 `dataLayer`. Keep the configuration in one place. Adding a separate GA4 configuration,
 automatic page view or forwarding tag in GTM could duplicate these events. Review
 container changes against this course's event and consent boundaries before publishing.
-The frame uses an opaque origin (`sandbox="allow-scripts"`, never `allow-same-origin`).
-The browser denies GTM access to the parent DOM, cookies and Web Storage. The frame's
+The frame is hosted on a dedicated, different origin,
+`https://skunkworks-dp101-analytics.vercel.app`, containing only the analytics bootstrap
+and a cookie/storage cleanup document. Its sandbox permits scripts and its own origin,
+but not top navigation, forms, popups or downloads. Browser same-origin policy denies
+GTM access to the course DOM, cookies and Web Storage. The parent pins the exact
+collector origin; the child accepts a port only from the approved Academy origin.
+Do not serve the collector from the IBM course origin or use it for learner content.
+The frame's
 CSP permits its hashed bootstrap and the existing tag host; the parent transfers a
 single MessageChannel port and sends only preconstructed analytics commands after a
 fresh consent check when the tag reports ready. Keep custom HTML, user data lookups,
@@ -156,7 +162,7 @@ Each course event carries fixed `course_id` and `course_page` labels. Names, ema
 addresses, user IDs, answers, individual scores, lab values, receipt text, query strings
 and fragments are excluded. The tag runs in an empty frame with a canonical page URL
 and selected referring origins only. Advertising consent and Google signals are disabled.
-Because opaque origins cannot use first-party cookies, the course itself supplies a
+Because the collector cannot read the course cookie, the course itself supplies a
 random, course-scoped GA4 browser client ID (not a learner or account ID) from a
 `skadp101_client` cookie on the trusted parent. It expires no later than the current
 opt-in; withdrawing removes it and any legacy course analytics cookies. The tag no
@@ -174,8 +180,11 @@ Browsers without Web Locks use a best-effort marker. No prior activity is upload
 Course analytics defaults to off. The explicit preference and course-scoped analytics
 cookies expire within 90 days. Expired choices are discarded when checked. Use
 **Course analytics → Turn off analytics** on any page to stop collection across open
-course tabs, close analytics message channels, and remove the course analytics cookies. This leaves local learning progress
-intact. Global Privacy Control, blocked preference storage and explicit host denial
+course tabs, close analytics message channels, and remove course-site analytics cookies.
+A tag-free cleanup document on the dedicated origin also attempts to remove its own
+cookies and Web Storage; browser third-party storage restrictions may prevent cleanup.
+The cleanup document is only requested after a collector has been opened. This leaves
+local learning progress intact. Global Privacy Control, blocked preference storage and explicit host denial
 prevent activation. Withdrawal is prospective; commands not yet handed to the frame
 are discarded, while already handed-off or in-flight requests cannot be recalled.
 Historical reporting follows the existing
@@ -193,6 +202,9 @@ with Google's live container. The release gate therefore also runs
 `tests/defender-activity-live-tag.cjs`: only approved GTM/GA4 script downloads
 are requested; all collection requests are intercepted, and destination, event
 payload, stable client ID and withdrawal are checked without sending test hits.
+The dedicated host must serve only the two collector documents, enforce the HTTP
+Content-Security-Policy frame-ancestors directive for the IBM course origin, and
+serve the reviewed bytes before the site is published.
 See the [Academy analytics decision](https://github.com/skunkworks-academy/www/blob/main/docs/decisions/analytics-privacy.md).
 
 ## Site architecture

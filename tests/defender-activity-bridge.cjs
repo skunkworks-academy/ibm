@@ -9,6 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const origin = 'https://ibm.skunkworksacademy.com';
+const collectorOrigin = 'https://skunkworks-dp101-analytics.vercel.app';
 const key = 'ska:dp101:analytics:v1';
 const courseKey = 'ska:dp101:v1:network';
 const stream = 'G-NWBW8HWEDR';
@@ -17,9 +18,9 @@ function element() {
   const listeners = new Map();
   return {
     hidden:false, style:{}, dataset:{}, attributes:{}, removed:false,
-    addEventListener(name, fn) { listeners.set(name, fn); },
-    removeEventListener(name, fn) { if (listeners.get(name) === fn) listeners.delete(name); },
-    emit(name, event = {}) { listeners.get(name)?.(event); },
+    addEventListener(name, fn, options) { listeners.set(name,[...(listeners.get(name)||[]),{fn,once:options?.once}]); },
+    removeEventListener(name, fn) { listeners.set(name,(listeners.get(name)||[]).filter(l=>l.fn!==fn)); },
+    emit(name, event = {}) { for (const l of [...(listeners.get(name)||[])]) { if (l.once) this.removeEventListener(name,l.fn); l.fn(event); } },
     setAttribute(name, value) { this.attributes[name] = value; },
     remove() { this.removed = true; }, focus() {}
   };
@@ -68,10 +69,12 @@ function run(directory) {
     const parent = element();
     const child = element();
     let tag, appended = false;
+    const cleanup = element();
+    let created = 0, cleanupAppended = false;
     const document = {
       ...element(), querySelector:()=>root, referrer:origin+'/PRIVATE_REFERRER',
-      title:'Network | SKA-DP-101', createElement:()=>frame,
-      body:{append(f) { assert.equal(f,frame); appended=true; }},
+      title:'Network | SKA-DP-101', createElement:()=>created++===0 ? frame : cleanup,
+      body:{append(f) { if (f===frame) appended=true; else {assert.equal(f,cleanup); cleanupAppended=true;} }},
       get cookie() { return [...cookieJar].map(([k,v])=>k+'='+v).join('; '); },
       set cookie(line) {
         const [pair] = line.split(';');
@@ -88,12 +91,13 @@ function run(directory) {
       setTimeout:()=>1, clearTimeout:()=>{}
     });
     globals.window=globals; globals.top=globals;
-    child.window=child; child.self=child; child.parent=parent; child.origin='null';
+    child.window=child; child.self=child; child.parent=parent; child.origin=collectorOrigin;
+    child.location={pathname:'/storage-defender/activity-frame.htm',search:'',hash:''};
     child.document=childDocument;
     // Model the transfer only; the browser tests verify actual cross-origin enforcement.
     frame.contentWindow = {
       postMessage(data,target,transfer) {
-        assert.equal(data,'dp101:connect'); assert.equal(target,'*'); assert.equal(transfer.length,1);
+        assert.equal(data,'dp101:connect'); assert.equal(target,collectorOrigin); assert.equal(transfer.length,1);
         child.emit('message',{data,origin,source:parent,ports:transfer});
       }
     };
@@ -101,7 +105,7 @@ function run(directory) {
     vm.runInNewContext(parentCode, globals);
     return {
       root, allow, deny, frame, parent, child, storage, cookieJar, ports,
-      appended:()=>appended, tag:()=>tag,
+      appended:()=>appended, tag:()=>tag, cleanupAppended:()=>cleanupAppended,cleanup,
       loadFrame:()=>frame.emit('load',{currentTarget:frame}),
       drain() { while(pending.length) pending.shift()(); }
     };
@@ -110,7 +114,8 @@ function run(directory) {
   assert.equal(f.appended(),false);
   assert.equal(f.cookieJar.has('skadp101_client'),false);
   f.allow.emit('click');
-  assert.equal(f.frame.attributes.sandbox,'allow-scripts');
+  assert.equal(f.frame.attributes.sandbox,'allow-scripts allow-same-origin');
+  assert.equal(f.frame.src,collectorOrigin+'/storage-defender/activity-frame.htm');
   // Invalid source or origin must not initialise the tag.
   f.child.emit('message',{source:{},origin,data:'dp101:connect',ports:[{}]});
   f.child.emit('message',{source:f.parent,origin:'https://other.example',data:'dp101:connect',ports:[{}]});
@@ -138,6 +143,8 @@ function run(directory) {
   f.deny.emit('click');
   assert.equal(f.frame.removed,true);
   assert.equal(f.ports[0].closed,true);
+  assert.equal(f.cleanupAppended(),true);
+  assert.equal(f.cleanup.src,collectorOrigin+'/storage-defender/activity-clear.htm');
   assert.equal(f.cookieJar.has('skadp101_client'),false);
   assert.equal(f.cookieJar.get('learner'),'PRIVATE_COOKIE');
   assert.equal(f.storage.get(courseKey),'PRIVATE_RECEIPT');

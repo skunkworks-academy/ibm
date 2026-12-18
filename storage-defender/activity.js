@@ -3,6 +3,7 @@
   'use strict';
   const root = document.querySelector('#ibm-learning.dp');
   const origin = 'https://ibm.skunkworksacademy.com';
+  const collectorOrigin = 'https://skunkworks-dp101-analytics.vercel.app';
   const base = '/storage-defender/';
   const slug = root?.dataset.page;
   const lessons = ['footprint','capacity','network','readiness','create','operations','expand','upgrade'];
@@ -21,7 +22,7 @@
   const deny = panel.querySelector('#dp-deny');
   const status = panel.querySelector('#dp-status');
   const note = root.querySelector('#dp-note');
-  let frame, port, gtag, expiryTimer, loadTimer, sessionBlocked = false;
+  let frame, port, gtag, expiryTimer, loadTimer, cleanupFrame, cleanupTimer, hadCollector = false, sessionBlocked = false;
   const used = new Set();
 
   function preference() {
@@ -36,6 +37,31 @@
     return {};
   }
 
+  function removeCleanup() {
+    clearTimeout(cleanupTimer);
+    cleanupFrame?.remove();
+    cleanupFrame = undefined;
+  }
+
+  function clearCollector() {
+    // Remove the tag first. A separate inert document clears only the collector's
+    // own origin state. Never open this endpoint for an initially unconsented visit.
+    if (!hadCollector || cleanupFrame) return;
+    hadCollector = false;
+    const target = document.createElement('iframe');
+    cleanupFrame = target;
+    target.setAttribute('sandbox','allow-scripts allow-same-origin');
+    target.setAttribute('aria-hidden','true');
+    target.tabIndex = -1;
+    target.style.display = 'none';
+    target.title = 'Clear course analytics';
+    target.referrerPolicy = 'no-referrer';
+    target.src = collectorOrigin + base + 'activity-clear.htm';
+    target.addEventListener('load', () => { if (cleanupFrame === target) removeCleanup(); }, {once:true});
+    cleanupTimer = setTimeout(() => { if (cleanupFrame === target) removeCleanup(); },5000);
+    document.body.append(target);
+  }
+
   function stop(clearCookies = true) {
     clearTimeout(expiryTimer);
     clearTimeout(loadTimer);
@@ -48,6 +74,7 @@
       frame = undefined;
     }
     if (!clearCookies) return;
+    clearCollector();
     try { localStorage.removeItem(completion); } catch { /* Storage may be unavailable. */ }
     try {
       for (const cookie of document.cookie.split(';')) {
@@ -68,8 +95,8 @@
     });
   }
 
-  // The opaque sandbox cannot read first-party cookies. Keep the approved course-only
-  // browser identifier in the parent, with the same opt-in lifetime and cookie scope.
+  // A separate-site collector cannot read the course cookie. Keep the approved
+  // browser identifier in the parent, with the same opt-in lifetime and scope.
   function clientId(until) {
     const name = prefix + '_client';
     try {
@@ -107,16 +134,19 @@
       port.postMessage(queue);
       queue.length = 0;
     };
-    // An opaque-origin document cannot be addressed with a concrete targetOrigin.
-    // Transfer only the port, not the queue, to the known frame window.
-    target.contentWindow.postMessage('dp101:connect', '*', [channel.port2]);
+    // Transfer only the port, not the queue, to the exact dedicated origin.
+    // Redirects to any other origin cannot receive the port or course commands.
+    target.contentWindow.postMessage('dp101:connect', collectorOrigin, [channel.port2]);
   }
 
   function start(until) {
-    // An opaque origin enforces isolation from the parent DOM, cookies and storage.
-    // Remove the entire tag runtime and close its message channel on withdrawal.
+    // The fixed, dedicated origin contains no course data and is not the IBM origin.
+    // Its own origin is needed for GA4; the sandbox still blocks top navigation,
+    // forms, popups and downloads. The same-origin policy protects the course.
+    removeCleanup();
+    hadCollector = true;
     frame = document.createElement('iframe');
-    frame.setAttribute('sandbox','allow-scripts');
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin');
     frame.setAttribute('aria-hidden','true');
     frame.tabIndex = -1;
     frame.style.cssText = 'visibility:hidden;position:fixed;left:0;top:0;width:1px;height:1px;border:0;pointer-events:none';
@@ -146,8 +176,13 @@
     });
     const target = frame;
     frame.addEventListener('load', e => connect(e.currentTarget, queue), {once:true});
+    let firstLoad = true;
+    frame.addEventListener('load', () => {
+      if (firstLoad) { firstLoad = false; return; }
+      if (target === frame) failed(target);
+    });
     loadTimer = setTimeout(() => failed(target), 15000);
-    frame.src = base + 'activity-frame.htm';
+    frame.src = collectorOrigin + base + 'activity-frame.htm';
     document.body.append(frame);
     track('page_view');
     if (lessons.includes(slug)) track('lesson_view');
