@@ -160,7 +160,10 @@ module.exports = async function testActivity(browser, site) {
         await page.fill('#days','15');
         await page.click('#sim button');
         await page.click('#quiz button');
-        await (await frame()).waitForFunction(()=>window.dataLayer.some(item=>item[1]==='dp101_course_complete'));
+        // Completion is dispatched under a lock; the later quiz submission travels
+        // over the asynchronous port independently. Wait for both before counting.
+        await (await frame()).waitForFunction(()=>window.dataLayer.some(item=>item[1]==='dp101_course_complete') &&
+          window.dataLayer.filter(item=>item[1]==='dp101_quiz_pass').length>=2);
         const recorded = await events();
         for (const name of ['lab_pass','lesson_complete','course_complete']) {
           assert.equal(recorded.filter(k=>k==='dp101_'+name).length,1,name);
