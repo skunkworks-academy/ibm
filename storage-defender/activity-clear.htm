@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-ZA"><head><meta charset="utf-8">
+<title>Clear SKA-DP-101 analytics</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-quVX7WTXHi/Zo92c5FA8RPhzgtABY3G/qiaH/mrDanQ='use strict';
+  if (self.origin !== 'https://skunkworks-dp101-analytics.vercel.app' || window.parent === window ||
+      location.pathname !== '/storage-defender/activity-clear.htm') return;
+  // This host is dedicated to course analytics only, never learner data.
+  try {
+    for (const entry of document.cookie.split(';')) {
+      const name = entry.trim().split('=')[0];
+      if (!name) continue;
+      for (const path of ['/', '/storage-defender/']) {
+        document.cookie = name + '=; Max-Age=0; Path=' + path + '; Secure; SameSite=None';
+        document.cookie = name + '=; Max-Age=0; Path=' + path + '; Secure; SameSite=None; Partitioned';
+      }
+    }
+  } catch { /* Third-party cookie settings can block access. */ }
+  try { localStorage.clear(); } catch { /* Browser restrictions. */ }
+  try { sessionStorage.clear(); } catch { /* Browser restrictions. */ }
+})();
+</script>
+</head><body></body></html>

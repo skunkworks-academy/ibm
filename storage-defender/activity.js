@@ -3,6 +3,7 @@
   'use strict';
   const root = document.querySelector('#ibm-learning.dp');
   const origin = 'https://ibm.skunkworksacademy.com';
+  const collectorOrigin = 'https://skunkworks-dp101-analytics.vercel.app';
   const base = '/storage-defender/';
   const slug = root?.dataset.page;
   const lessons = ['footprint','capacity','network','readiness','create','operations','expand','upgrade'];
@@ -10,7 +11,6 @@
   if (window.top !== window || location.origin !== origin || location.pathname !== path ||
       !['','record','aws','connectivity',...lessons].includes(slug)) return;
 
-  const container = 'GTM-N9K723H8';
   const stream = 'G-NWBW8HWEDR';
   const key = 'ska:dp101:analytics:v1';
   const completion = key + ':complete';
@@ -22,7 +22,7 @@
   const deny = panel.querySelector('#dp-deny');
   const status = panel.querySelector('#dp-status');
   const note = root.querySelector('#dp-note');
-  let frame, gtag, expiryTimer, sessionBlocked = false;
+  let frame, port, gtag, expiryTimer, loadTimer, cleanupFrame, cleanupTimer, hadCollector = false, sessionBlocked = false;
   const used = new Set();
 
   function preference() {
@@ -37,16 +37,44 @@
     return {};
   }
 
+  function removeCleanup() {
+    clearTimeout(cleanupTimer);
+    cleanupFrame?.remove();
+    cleanupFrame = undefined;
+  }
+
+  function clearCollector() {
+    // Remove the tag first. A separate inert document clears only the collector's
+    // own origin state. Never open this endpoint for an initially unconsented visit.
+    if (!hadCollector || cleanupFrame) return;
+    hadCollector = false;
+    const target = document.createElement('iframe');
+    cleanupFrame = target;
+    target.setAttribute('sandbox','allow-scripts allow-same-origin');
+    target.setAttribute('aria-hidden','true');
+    target.tabIndex = -1;
+    target.style.display = 'none';
+    target.title = 'Clear course analytics';
+    target.referrerPolicy = 'no-referrer';
+    target.src = collectorOrigin + base + 'activity-clear.htm';
+    target.addEventListener('load', () => { if (cleanupFrame === target) removeCleanup(); }, {once:true});
+    cleanupTimer = setTimeout(() => { if (cleanupFrame === target) removeCleanup(); },5000);
+    document.body.append(target);
+  }
+
   function stop(clearCookies = true) {
     clearTimeout(expiryTimer);
+    clearTimeout(loadTimer);
+    port?.close();
+    port = undefined;
     gtag = undefined;
     used.clear();
     if (frame) {
-      if (frame.contentWindow) frame.contentWindow['ga-disable-' + stream] = true;
       frame.remove();
       frame = undefined;
     }
     if (!clearCookies) return;
+    clearCollector();
     try { localStorage.removeItem(completion); } catch { /* Storage may be unavailable. */ }
     try {
       for (const cookie of document.cookie.split(';')) {
@@ -67,47 +95,65 @@
     });
   }
 
-  function loadTag(target, queue) {
+  // A separate-site collector cannot read the course cookie. Keep the approved
+  // browser identifier in the parent, with the same opt-in lifetime and scope.
+  function clientId(until) {
+    const name = prefix + '_client';
+    try {
+      const saved = document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith(name + '='));
+      const id = saved?.slice(name.length + 1);
+      if (/^\d{1,10}\.\d{1,10}$/.test(id || '')) return id;
+      const fresh = [...crypto.getRandomValues(new Uint32Array(2))].join('.');
+      document.cookie = name + '=' + fresh + '; Max-Age=' +
+        Math.max(1, Math.floor((until-Date.now())/1000)) + '; Path=' + base + '; Secure; SameSite=Lax';
+      return fresh;
+    } catch { return undefined; } // Cookie restrictions must not interrupt learning.
+  }
+
+  function failed(target) {
+    if (target !== frame) return;
+    stop(false);
+    note.textContent = 'Analytics could not load. Your course still works normally.';
+  }
+
+  function connect(target, queue) {
     if (target !== frame) return;
     if (!preference().allowed) { sync(); return; }
-    const context = target.contentWindow;
-    if (context.location.href !== origin + base + 'activity-frame.htm') { stop(); return; }
-    context.SkunkworksAnalyticsConsent = true;
-    // Hold the course commands until the container has loaded and consent is checked again.
-    context.dataLayer = [];
-    context.gtag = gtag;
-    const script = context.document.createElement('script');
-    script.async = true;
-    script.referrerPolicy = 'no-referrer';
-    // GTM loads the destination from the queued config. Never add a second gtag.js loader.
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=' + container;
-    script.onload = () => {
-      if (frame !== target) return;
+    const channel = new MessageChannel();
+    port = channel.port1;
+    // No window-level response handler and no course data in the handshake. Only
+    // the port transferred to the sandbox's bootstrap can request the queued commands.
+    port.onmessage = ({data}) => {
+      if (target !== frame || port !== channel.port1) return;
       if (!preference().allowed) { sync(); return; }
-      gtag = function () { context.dataLayer.push(arguments); };
-      context.gtag = gtag;
-      context.dataLayer.push(...queue);
+      if (data === 'failed') { failed(target); return; }
+      if (data !== 'tag-ready') return;
+      clearTimeout(loadTimer);
+      port.onmessage = null;
+      gtag = (...args) => port.postMessage([args]);
+      port.postMessage(queue);
       queue.length = 0;
     };
-    script.onerror = () => {
-      if (target !== frame) return;
-      stop(false);
-      note.textContent = 'Analytics could not load. Your course still works normally.';
-    };
-    context.document.head.append(script);
+    // Transfer only the port, not the queue, to the exact dedicated origin.
+    // Redirects to any other origin cannot receive the port or course commands.
+    target.contentWindow.postMessage('dp101:connect', collectorOrigin, [channel.port2]);
   }
 
   function start(until) {
-    // A separate empty document keeps automatic form/link listeners away from learner inputs.
-    // Remove the entire tag runtime on withdrawal, including any pending load.
+    // The fixed, dedicated origin contains no course data and is not the IBM origin.
+    // Its own origin is needed for GA4; the sandbox still blocks top navigation,
+    // forms, popups and downloads. The same-origin policy protects the course.
+    removeCleanup();
+    hadCollector = true;
     frame = document.createElement('iframe');
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin');
     frame.setAttribute('aria-hidden','true');
     frame.tabIndex = -1;
     frame.style.cssText = 'visibility:hidden;position:fixed;left:0;top:0;width:1px;height:1px;border:0;pointer-events:none';
     frame.title = 'Course analytics';
     frame.referrerPolicy = 'no-referrer';
     const queue = [];
-    gtag = function () { queue.push(arguments); };
+    gtag = (...args) => queue.push(args);
     gtag('consent', 'default', {
       analytics_storage:'granted', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'
     });
@@ -125,11 +171,18 @@
     gtag('config', stream, {
       send_page_view:false, page_location:origin + path, page_referrer:referrer,
       page_title:document.title, allow_google_signals:false, allow_ad_personalization_signals:false,
-      cookie_prefix:prefix, cookie_domain:'none', cookie_path:base, cookie_update:false,
+      client_id:clientId(until), cookie_prefix:prefix, cookie_domain:'none', cookie_path:base, cookie_update:false,
       cookie_flags:'SameSite=Lax;Secure', cookie_expires:Math.max(1,Math.floor((until-Date.now())/1000))
     });
-    frame.addEventListener('load', e => loadTag(e.currentTarget, queue), {once:true});
-    frame.src = base + 'activity-frame.htm';
+    const target = frame;
+    frame.addEventListener('load', e => connect(e.currentTarget, queue), {once:true});
+    let firstLoad = true;
+    frame.addEventListener('load', () => {
+      if (firstLoad) { firstLoad = false; return; }
+      if (target === frame) failed(target);
+    });
+    loadTimer = setTimeout(() => failed(target), 15000);
+    frame.src = collectorOrigin + base + 'activity-frame.htm';
     document.body.append(frame);
     track('page_view');
     if (lessons.includes(slug)) track('lesson_view');

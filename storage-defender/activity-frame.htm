@@ -3,7 +3,42 @@
 <title>SKA-DP-101 analytics context</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src https://www.googletagmanager.com; style-src 'unsafe-inline'; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; img-src https://*.google-analytics.com https://www.googletagmanager.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; script-src 'sha256-WlR1FiF3JdG68983odSKirnAisRtfDhpk9QLokueeU4=' https://www.googletagmanager.com; style-src 'unsafe-inline'; connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; img-src https://*.google-analytics.com https://www.googletagmanager.com">
 <!-- Keep the empty frame below GA's scroll-depth threshold. No standalone collector. -->
 <style>body {min-height: 200vh}</style>
+<script>
+(() => {
+  'use strict';
+  const origin = 'https://ibm.skunkworksacademy.com';
+  const collectorOrigin = 'https://skunkworks-dp101-analytics.vercel.app';
+  // Direct visits, the IBM source copy and alternate deployments are inert.
+  if (window.parent === window || self.origin !== collectorOrigin ||
+      location.pathname !== '/storage-defender/activity-frame.htm' || location.search || location.hash) return;
+  function connect(event) {
+    if (event.source !== window.parent || event.origin !== origin ||
+        event.data !== 'dp101:connect' || event.ports.length !== 1) return;
+    window.removeEventListener('message', connect);
+    const port = event.ports[0];
+    window.SkunkworksAnalyticsConsent = true;
+    window.dataLayer = [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    // Only the parent-created port accepts commands; no window message can inject events.
+    port.onmessage = ({data}) => {
+      if (!Array.isArray(data)) return;
+      for (const command of data) {
+        if (Array.isArray(command)) window.gtag(...command);
+        else if (command?.event === 'gtm.js') window.dataLayer.push(command);
+      }
+    };
+    const script = document.createElement('script');
+    script.async = true;
+    script.referrerPolicy = 'no-referrer';
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8';
+    script.onload = () => port.postMessage('tag-ready');
+    script.onerror = () => port.postMessage('failed');
+    document.head.append(script);
+  }
+  window.addEventListener('message', connect);
+})();
+</script>
 </head><body></body></html>
