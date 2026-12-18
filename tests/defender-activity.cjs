@@ -236,13 +236,15 @@ module.exports = async function testActivity(browser, site) {
       });
       const other = await context.newPage();
       await other.goto(hub+'operations/');
-      await other.waitForSelector('iframe[title="Course analytics"]',{state:'attached'});
+      await ready(other);
       await other.click('#dp-privacy summary');
       await other.click('#dp-deny');
       await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
       await page.waitForSelector('iframe[title="Clear course analytics"]',{state:'detached'});
+      await other.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
+      await other.waitForSelector('iframe[title="Clear course analytics"]',{state:'detached'});
       assert.ok(cleanups>0);
-      assert.equal((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).length,0);
+      assert.deepEqual((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).map(c=>({name:c.name,domain:c.domain,path:c.path,partitionKey:c.partitionKey})),[]);
       assert.equal(await page.evaluate(()=>localStorage.getItem('ska:dp101:v1:network')),progressBefore);
       assert.ok((await context.cookies()).some(c=>c.name==='learner' && c.value==='PRIVATE_COOKIE'));
       await other.close();
@@ -264,7 +266,7 @@ module.exports = async function testActivity(browser, site) {
       await page.waitForSelector('iframe[title="Course analytics"]',{state:'detached'});
       await page.waitForSelector('iframe[title="Clear course analytics"]',{state:'detached'});
       assert.ok(cleanups>0);
-      assert.equal((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).length,0);
+      assert.deepEqual((await context.cookies()).filter(c=>c.name.startsWith('skadp101_')).map(c=>({name:c.name,domain:c.domain,path:c.path,partitionKey:c.partitionKey})),[]);
       assert.ok(!deliveries.some(d=>Number(d.test_tag)===pendingTag));
       const previous = tags;
       await page.reload();
