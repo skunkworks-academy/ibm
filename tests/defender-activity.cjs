@@ -16,7 +16,11 @@ module.exports = async function testActivity(browser, site) {
     const deliveries = [];
     let delayTag, tagStarted;
     const errors = [];
-    context.on('page', page => page.on('pageerror', e => errors.push(e.message)));
+    context.on('page', page => page.on('pageerror', e => {
+      // Playwright's serviceWorkers:'block' init script itself accesses Navigator.
+      // An opaque sandbox must reject that access; verify it explicitly below.
+      if (e.message !== "Failed to read the 'serviceWorker' property from 'Navigator': Service worker is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag.") errors.push(e.message);
+    }));
     await context.route('**/*', async r => {
       const url = new URL(r.request().url());
       if (url.href === 'https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8') {
@@ -31,6 +35,7 @@ module.exports = async function testActivity(browser, site) {
             parentLocation: () => parent.location.href,
             localStorage: () => localStorage.getItem('ska:dp101:v1:network'),
             sessionStorage: () => sessionStorage.length,
+            serviceWorker: () => navigator.serviceWorker,
             cookie: () => document.cookie,
             writeCookie: () => { document.cookie = 'skadp101_ga=unsafe'; }
           };
@@ -87,7 +92,7 @@ module.exports = async function testActivity(browser, site) {
       }),'SecurityError');
       const result = await (await frame()).evaluate(()=>window.isolation);
       for (const name of ['parentDOM','parentStorage','parentCookie','parentLocation',
-        'localStorage','sessionStorage','cookie','writeCookie']) assert.equal(result[name],'SecurityError',name);
+        'localStorage','sessionStorage','serviceWorker','cookie','writeCookie']) assert.equal(result[name],'SecurityError',name);
       assert.equal(result.frameElement,true);
       assert.equal(result.origin,'null');
     };
