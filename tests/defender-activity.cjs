@@ -14,14 +14,14 @@ module.exports = async function testActivity(browser, site) {
     context.setDefaultTimeout(10000);
     let tags = 0, frames = 0;
     const deliveries = [];
-    let delayTag;
+    let delayTag, tagStarted;
     const errors = [];
     context.on('page', page => page.on('pageerror', e => errors.push(e.message)));
     await context.route('**/*', async r => {
       const url = new URL(r.request().url());
       if (url.href === 'https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8') {
         const tagIndex = ++tags;
-        if (delayTag) await delayTag;
+        if (delayTag) { tagStarted?.(tagIndex); await delayTag; }
         return r.fulfill({contentType:'application/javascript', body:
           `// Execute with the exact privileges of a real third-party tag.
           const probes = {
@@ -238,9 +238,10 @@ module.exports = async function testActivity(browser, site) {
       delayTag = new Promise(resolve=>{release=resolve;});
       await page.click('#dp-privacy summary');
       const waiting = page.waitForRequest('https://www.googletagmanager.com/gtm.js?id=GTM-N9K723H8');
+      const started = new Promise(resolve=>{tagStarted=resolve;});
       await page.click('#dp-allow');
       await waiting;
-      const pendingTag = tags;
+      const pendingTag = await started;
       assert.deepEqual(await queue(),[]);
       // A spoofed window-level response cannot release the queued events.
       await page.evaluate(()=>window.postMessage('tag-ready','*'));
