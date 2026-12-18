@@ -28,7 +28,13 @@ function element() {
 function run(directory) {
   const parentCode = fs.readFileSync(path.join(directory, 'activity.js'),'utf8');
   const html = fs.readFileSync(path.join(directory,'activity-frame.htm'),'utf8');
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  // This is a literal fixture contract, not an HTML sanitizer. Check the exact
+  // bootstrap markers and hash its bytes without an HTML-filtering regex.
+  const start = html.indexOf('<script>');
+  const end = html.indexOf('</script>',start+8);
+  assert.ok(start >= 0 && end > start+8,'Expected the single inline bootstrap');
+  assert.equal(html.indexOf('<script>',start+8),-1);
+  const script = html.slice(start+8,end);
   assert.ok(html.includes("'sha256-"+createHash('sha256').update(script).digest('base64')+"'"));
   function fixture(choice) {
     const storage = new Map([[courseKey,'PRIVATE_RECEIPT']]);
