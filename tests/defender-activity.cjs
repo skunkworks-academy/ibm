@@ -2,9 +2,15 @@
 
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const collectorConfig = require('../scripts/defender-collector-vercel.json');
+function collectorHeaders(url) {
+  return Object.fromEntries(collectorConfig.headers
+    .filter(rule=>rule.source.endsWith(':path*') || rule.source===url.pathname)
+    .flatMap(rule=>rule.headers.map(h=>[h.key.toLowerCase(),h.value])));
+}
 
 // Serve the staged files at their canonical origin. Block all real analytics and shell traffic.
-module.exports = async function testActivity(browser, site) {
+async function testActivity(browser, site) {
   const hub = 'https://ibm.skunkworksacademy.com/storage-defender/';
   const collector = 'https://skunkworks-dp101-analytics.vercel.app';
   const stream = 'G-NWBW8HWEDR';
@@ -64,7 +70,7 @@ module.exports = async function testActivity(browser, site) {
       if (url.origin === collector && ['/storage-defender/activity-frame.htm','/storage-defender/activity-clear.htm'].includes(url.pathname)) {
         if (url.pathname.endsWith('activity-frame.htm')) frames++;
         else cleanups++;
-        return r.fulfill({path:path.join(site,url.pathname),headers:{'content-security-policy':'frame-ancestors https://ibm.skunkworksacademy.com','referrer-policy':'no-referrer'}});
+        return r.fulfill({path:path.join(site,url.pathname),headers:collectorHeaders(url)});
       }
       if (!url.href.startsWith(hub) || !/^\/storage-defender\/[a-z0-9/.-]*$/.test(url.pathname)) return r.abort();
       const file = path.join(site, url.pathname, url.pathname.endsWith('/') ? 'index.html' : '');
@@ -288,6 +294,13 @@ module.exports = async function testActivity(browser, site) {
       assert.deepEqual(errors,[]);
     } finally { await context.close(); }
   }
-  await require('./defender-activity-live-tag.cjs')(browser,site);
   console.log('PASS DP-101 consent defaults, withdrawal, expiry, GPC, completion deduplication, dedicated-origin isolation and event minimisation');
+}
+
+module.exports = async (browser,site) => {
+  // Report both independent gates even if one fails. Neither failure is waived.
+  const results = await Promise.allSettled([testActivity(browser,site),require('./defender-activity-live-tag.cjs')(browser,site)]);
+  const failures = results.filter(result=>result.status==='rejected');
+  for (const result of failures) console.error(result.reason);
+  if (failures.length) throw new Error('DP-101 release gates failed: '+failures.length+' of 2');
 };

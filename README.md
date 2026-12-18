@@ -182,7 +182,8 @@ cookies expire within 90 days. Expired choices are discarded when checked. Use
 **Course analytics → Turn off analytics** on any page to stop collection across open
 course tabs, close analytics message channels, and remove course-site analytics cookies.
 A tag-free cleanup document on the dedicated origin also attempts to remove its own
-cookies and Web Storage; browser third-party storage restrictions may prevent cleanup.
+cookies and Web Storage using both a host-scoped Clear-Site-Data header and a
+JavaScript fallback; browser third-party storage restrictions may prevent cleanup.
 The cleanup document is only requested after a collector has been opened. This leaves
 local learning progress intact. Global Privacy Control, blocked preference storage and explicit host denial
 prevent activation. Withdrawal is prospective; commands not yet handed to the frame
@@ -204,7 +205,8 @@ are requested; all collection requests are intercepted, and destination, event
 payload, stable client ID and withdrawal are checked without sending test hits.
 The dedicated host must serve only the two collector documents, enforce the HTTP
 Content-Security-Policy frame-ancestors directive for the IBM course origin, and
-serve the reviewed bytes before the site is published.
+serve the reviewed bytes before the site is published. The reviewed deployment
+headers are in `scripts/defender-collector-vercel.json`.
 See the [Academy analytics decision](https://github.com/skunkworks-academy/www/blob/main/docs/decisions/analytics-privacy.md).
 
 ## Site architecture

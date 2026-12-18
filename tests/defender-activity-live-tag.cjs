@@ -2,6 +2,12 @@
 
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const collectorConfig = require('../scripts/defender-collector-vercel.json');
+function collectorHeaders(url) {
+  return Object.fromEntries(collectorConfig.headers
+    .filter(rule=>rule.source.endsWith(':path*') || rule.source===url.pathname)
+    .flatMap(rule=>rule.headers.map(h=>[h.key.toLowerCase(),h.value])));
+}
 
 // Exercise the published GTM/GA4 JavaScript against staged course bytes, never
 // against the live learning site. Only approved HTTPS script downloads leave the
@@ -32,7 +38,7 @@ module.exports = async function testLiveTag(browser, site) {
     const req = route.request();
     const url = new URL(req.url());
     if (url.origin === collector && ['/storage-defender/activity-frame.htm','/storage-defender/activity-clear.htm'].includes(url.pathname)) {
-      return route.fulfill({path:path.join(site,url.pathname),headers:{'content-security-policy':'frame-ancestors https://ibm.skunkworksacademy.com','referrer-policy':'no-referrer'}});
+      return route.fulfill({path:path.join(site,url.pathname),headers:collectorHeaders(url)});
     }
     if (url.origin === origin && url.pathname.startsWith('/storage-defender/') &&
         /^\/storage-defender\/[a-z0-9/.-]*$/.test(url.pathname) &&
