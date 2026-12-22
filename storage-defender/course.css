@@ -17,13 +17,6 @@
 #ibm-learning.dp :is(.crumb,.tail,.forward,.jumps,.rack-label) {display:flex;flex-wrap:wrap;align-items:center;gap:var(--sk-space-4);font-size:.9rem}
 #ibm-learning.dp .crumb {padding-block:20px;border-bottom:1px solid var(--sk-border)}
 #ibm-learning.dp .crumb a:last-child {margin-inline-start:auto}
-#ibm-learning.dp #dp-privacy {margin:0;border:0;border-bottom:1px solid var(--sk-border)}
-#ibm-learning.dp #dp-privacy[hidden], #ibm-learning.dp #dp-privacy button[hidden] {display:none}
-#ibm-learning.dp #dp-privacy summary {padding:12px 0;font-size:.925rem}
-#ibm-learning.dp #dp-privacy[open] {padding:0 20px 20px;background:var(--sk-layer)}
-#ibm-learning.dp #dp-privacy p {font-size:.94rem;max-width:90ch;line-height:1.5;margin-bottom:10px}
-#ibm-learning.dp #dp-privacy .ibm-actions {margin:14px 0 0;gap:12px}
-#ibm-learning.dp #dp-note:not(:empty) {display:block;padding:8px 0;font-size:.9rem;color:var(--sk-muted)}
 #ibm-learning.dp .tail {border-top:1px solid var(--sk-border);padding:32px 0 48px}
 #ibm-learning.dp .tail span {color:var(--sk-muted);margin-right:auto}
 #ibm-learning.dp :is(.intro,.split,.layout) {display:grid;gap:clamp(32px,5vw,88px);padding-block:clamp(40px,5vw,76px)}
