@@ -109,70 +109,22 @@ Stage with the commands below. The browser gate also runs `tests/defender.cjs` t
 the twelve sitemap entries, corrections, incident branches, local progress and export.
 Publish the IBM course before enabling its Academy catalogue and Learn links.
 
-### Course analytics
+### Course analytics retired
 
-On 17 December 2026 the Academy approved explicit, course-only opt-in for the existing
-GA4 stream `G-NWBW8HWEDR`. The purpose is to measure course discovery, identify difficult
-lessons and improve practice activities. This does not enable analytics elsewhere.
+SKA-DP-101 no longer loads Google Tag Manager or Google Analytics. There is no
+analytics opt-in control and no course activity is sent to a measurement destination.
+The former script URL is retained only to delete the previous course-only consent,
+completion marker and host-only course-scoped analytics cookies when learners visit
+the canonical course again. The former frame endpoint is inert with a restrictive
+Content Security Policy, including for cached documents. Other IBM courses and
+Academy-wide analytics settings are unchanged.
 
-The only loader is [Google Tag Manager](https://tagmanager.google.com/) container
-`GTM-N9K723H8`. After consent, the course supplies its GA4 destination on the frame's
-`dataLayer`. Keep the configuration in one place. Adding a separate GA4 configuration,
-automatic page view or forwarding tag in GTM could duplicate these events. Review
-container changes against this course's event and consent boundaries before publishing.
-The frame separates automatic measurement listeners from lesson forms. It is same-origin,
-so treat GTM publishing rights as site code access. Keep custom HTML, user data lookups
-and advertising tags out of this container. The frame restricts script and network origins.
-
-**Read the reports**
-
-1. Open [Google Analytics](https://analytics.google.com/analytics/web/) with Academy reporting access.
-   Select the property containing the stream above. Use Realtime to check incoming events.
-2. In Pages and screens filter the page path to **starts with** `/storage-defender/`.
-   Compare views and active users by page. Review session source / medium for traffic.
-3. In Events filter event names by `dp101_`. In Explore, use event name and page path
-   as rows with event count and total users as values. No custom dimensions are needed.
-4. For a progression funnel, use a lesson view, a lab attempt, a lesson completion and a
-   course completion in sequence. Learners may enter through any lesson. Check the two
-   optional labs separately. Compare lab passes with attempts on the same lesson to spot
-   retries. An enquiry click measures intent. It does not confirm a registration.
-
-| Event names (course events use the prefix `dp101_`) | Trigger |
-| --- | --- |
-| `page_view` (standard GA4 event) | Current canonical course page on opt-in or consented navigation |
-| `start_or_resume`, `lesson_view` | Start/resume link activated, core lesson viewed |
-| `lab_attempt`, `lab_pass` | Core exercise submitted, all required steps passed |
-| `quiz_attempt`, `quiz_pass` | Core or connectivity check submitted, all questions correct |
-| `lesson_complete`, `course_complete` | Transition to a passed lab and full quiz marks, then all eight core lessons complete |
-| `trace_open`, `incident_attempt`, `incident_resolved`, `incident_documented` | Verbose output opened, AWS or support decision submitted, successful resolution, expected isolation recorded |
-| `sizing_used`, `fragments_used`, `storage_used`, `support_guide_used`, `aws_planner_used` | First interaction with each tool per measured page visit |
-| `workbook_click`, `record_export`, `reference_click`, `enquiry_click` | Resource or enquiry action requested |
-
-Each course event carries fixed `course_id` and `course_page` labels. Names, email
-addresses, user IDs, answers, individual scores, lab values, receipt text, query strings
-and fragments are excluded. The tag runs in an empty frame with a canonical page URL
-and selected referring origins only. Advertising consent and Google signals are disabled.
-GA4 can still process browser identifiers, device and network information. Counts describe
-consenting browsers and may undercount people who decline, block tags or use the offline
-edition. Reopening saved work does not generate completions. Clearing local results allows
-a new completion. A browser lock deduplicates concurrent course completions across tabs.
-Browsers without Web Locks use a best-effort marker. No prior activity is uploaded.
-
-**Choice and retention**
-
-Course analytics defaults to off. The explicit preference and course-scoped analytics
-cookies expire within 90 days. Expired choices are discarded when checked. Use
-**Course analytics → Turn off analytics** on any page to stop collection across open
-course tabs and remove the course analytics cookies. This leaves local learning progress
-intact. Global Privacy Control, blocked preference storage and explicit host denial
-prevent activation. Withdrawal is prospective. Historical reporting follows the existing
-[GA4 property's retention settings](https://support.google.com/analytics/answer/7667196).
-The browser expiry does not set server retention. Property administrators can verify
-the configured period in Admin under Data retention.
-
-The release gate runs `tests/defender-activity.cjs` with intercepted requests in four
-locales. It verifies consent, event scope, retry and completion behaviour, withdrawal
-and expiry without contributing test traffic. See the [Academy analytics decision](https://github.com/skunkworks-academy/www/blob/main/docs/decisions/analytics-privacy.md).
+Learner progress, local simulator inputs and record export remain browser-local.
+The retirement does not delete historical GA4 reporting data or purge cookies on
+unrelated origins. An already-open old version should be refreshed; a returning
+canonical visit removes the stored opt-in. The release gate verifies no analytics
+traffic or frame even with an old consent, and preserves course progress, unrelated
+cookies and storage. It also tests storage failure without interrupting learning.
 
 ## Site architecture
 

@@ -27,9 +27,7 @@ async function fill(page, values) {
 }
 
 module.exports = async ({browser,origin,fixture,site}) => {
-  if (fs.existsSync(path.join(site, 'storage-defender/activity.js'))) {
-    await require('./defender-activity.cjs')(browser,site);
-  }
+  await require('./defender-activity.cjs')(browser,site);
   const map = fs.readFileSync(path.join(site,'sitemap.xml'),'utf8');
   const base = origin + '/storage-defender/';
   const ctx = await browser.newContext({viewport:{width:390,height:920},reducedMotion:'reduce'});
